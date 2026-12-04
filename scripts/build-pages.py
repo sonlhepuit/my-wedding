@@ -4,7 +4,7 @@ import argparse, re, shutil, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:local-runtime|music-player|celebration|cover-design|mobile|wedding-calendar|wedding-map)\.(?:js|css)|wedding-route\.json|opened\.html)''')
+ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:local-runtime|music-player|contact-buttons|celebration|cover-design|mobile|wedding-calendar|wedding-map)\.(?:js|css)|wedding-route\.json|opened\.html)''')
 
 def rewrite(text, base):
     return ASSET.sub(lambda m: base + m.group(0), text) if base else text
