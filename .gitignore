@@ -10,6 +10,7 @@ __pycache__/
 !dist/assets/photo-library/design/cdecf6cfe2eeb3cfd63829abde62f1066f10a364ec27d4c997c0f51012c8803e.webp
 !dist/assets/photo-library/design/d7695e2fed94d3347e78455624c26164a088b3a365bce422de1ef752fdcab2c1.webp
 !dist/assets/photo-library/design/e13655d0de07f307824d9dd1ad5a399434ebc0c016d86aaa4c1bde7452a4abb1.webp
+!dist/assets/photo-library/design/album-*.webp
 !dist/assets/template-previews/vi/landscape/minimalism_darkred.239b688e.webp
 /dist/images/*
 !/dist/images/themes/
