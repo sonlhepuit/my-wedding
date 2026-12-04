@@ -1,0 +1,6 @@
+/* Two wedding dates: Friday 22 and Saturday 23 January 2027. */
+.wedding-date-heart { isolation:isolate; animation:wedding-heartbeat 2.4s ease-in-out infinite; transform-origin:50% 55%; }
+.wedding-date-heart::after { content:""; position:absolute; inset:-5px; border-radius:50%; background:radial-gradient(ellipse,rgba(193,154,88,.28),transparent 70%); z-index:-1; animation:wedding-heart-glow 2.4s ease-in-out infinite; }
+@keyframes wedding-heartbeat { 0%,40%,100%{transform:scale(1)} 12%{transform:scale(1.13)} 22%{transform:scale(1)} 30%{transform:scale(1.07)} }
+@keyframes wedding-heart-glow { 0%,40%,100%{opacity:.15;transform:scale(.85)} 18%{opacity:.8;transform:scale(1.2)} }
+@media(prefers-reduced-motion:reduce){.wedding-date-heart,.wedding-date-heart::after{animation:none}}

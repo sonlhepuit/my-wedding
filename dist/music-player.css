@@ -1,0 +1,10 @@
+.music-toggle{position:fixed;right:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:100;width:48px;height:48px;padding:0;border:4px solid #86565a;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#713039,#511419 75%);color:#fff;box-shadow:0 3px 8px #51141930;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.music-toggle::before{content:"";position:absolute;inset:2px;border:1px solid #ffffff55;border-radius:50%;pointer-events:none}
+.music-toggle svg{width:20px;height:20px;fill:currentColor;stroke:none;transform:translateX(-1px)}
+.music-toggle.is-playing svg{animation:music-note-sway 3s ease-in-out infinite}
+.music-toggle:focus-visible{outline:2px solid #86565a;outline-offset:4px}
+@keyframes music-note-sway{0%,100%{transform:translateX(-1px) rotate(-5deg)}50%{transform:translateX(-1px) rotate(5deg)}}
+@media(prefers-reduced-motion:reduce){.music-toggle.is-playing svg{animation:none}}
+button[aria-label="Tạm dừng nhạc"],button[aria-label="Phát nhạc"]{display:none!important}
+.music-toggle.is-playing::before{border-top-color:#fff9e5;border-right-color:#ffffff22;animation:music-ring-spin 5s linear infinite}.music-toggle.is-playing svg{animation:music-note-sway 2.6s ease-in-out infinite}@keyframes music-ring-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.music-toggle.is-playing::before,.music-toggle.is-playing svg{animation:none}}
+a[href="https://chungdoi.com"],a[href="https://chungdoi.com/"]{display:none!important}

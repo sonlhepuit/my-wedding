@@ -1,2 +1,35 @@
-# my-wedding
-my-wedding
+# Minimalism Đỏ Đậm — local clone
+
+Run from this directory:
+
+```sh
+./start.sh
+```
+
+Open http://localhost:4173/ . The entry screen and opened invitation retain the original compiled CSS, SVG, animations and responsive behavior. Images and music used by this invitation have local copies. The original compiled application is preserved; this is a mirrored demo, not an editable React source project.
+
+The calendar and directions links require Internet. The map uses a public embed because the original API key is domain restricted. Original backend requests and trackers are blocked by CSP. Demo bank details and wedding content are unchanged. AI, production RSVP collection and server-side guestbook persistence require a separate backend.
+
+`dist/local-runtime.js` adapts maps for localhost. `dist/index.html` is the cover; `dist/opened.html` is the opened invitation.
+
+Downloaded assets include unused files from other templates; these are retained as a download cache. No source-site credentials or backend access are included.
+
+## Background music
+
+User-provided audio is stored at `dist/music/mot-doi.mp3` and referenced by an HTML `<audio autoplay loop>` element. `dist/music-player.js` provides a compact music toggle; the ring rotates while playing. Audible autoplay is attempted on page load, with a user-gesture fallback when blocked by the browser. No YouTube player is used.
+
+Fireworks run on January 22–23, 2027, plus temporary test dates December 4–5, 2026 (Asia/Ho_Chi_Minh). Remove `testDates` in `dist/celebration.js` after review.
+
+`.gitignore` excludes unused downloaded photos, other template illustrations, old music and QA screenshots. Keep the new MP3, selected invitation images and runtime files when pushing. Asset paths in `dist/` begin with `/`; see Deploy below for sub-path hosting.
+
+## Deploy (GitHub Pages)
+
+Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` so reloading the app-rewritten URL shows the cover. Repository Settings → Pages → Source must be **GitHub Actions**.
+
+Local check of the packaged site: `python3 scripts/build-pages.py --base /my-wedding --output /tmp/site`.
+
+## Mobile
+
+`dist/mobile.css` adjusts phone typography, 44px touch targets, input font size, safe-area spacing and scrollable gift dialogs with larger QR codes. Floating controls and fireworks are hidden while a modal is open. Fireworks use fewer particles below 600px. Verified browser viewports: 360×800, 390×844, 430×932 and 844×390; physical iOS/Android devices still need a final smoke check for platform-specific audio and downloads.
+
+Welcome now opens through the original client-side envelope state, with a 1.2s CSS hinge animation and a short fade for reduced-motion preferences. Opening does not navigate or recreate the MP3 player. `opened.html?open=1` remains available as a direct link.
