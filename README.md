@@ -33,3 +33,7 @@ Local check of the packaged site: `python3 scripts/build-pages.py --base /my-wed
 `dist/mobile.css` adjusts phone typography, 44px touch targets, input font size, safe-area spacing and scrollable gift dialogs with larger QR codes. Floating controls and fireworks are hidden while a modal is open. Fireworks use fewer particles below 600px. Verified browser viewports: 360×800, 390×844, 430×932 and 844×390; physical iOS/Android devices still need a final smoke check for platform-specific audio and downloads.
 
 Welcome now opens through the original client-side envelope state, with a 1.2s CSS hinge animation and a short fade for reduced-motion preferences. Opening does not navigate or recreate the MP3 player. `opened.html?open=1` remains available as a direct link.
+
+## Link preview (Facebook / Messenger / Zalo)
+
+Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` is filled with the Pages URL at build time. Apps cache previews per URL, and Facebook follows `og:url`. `og:url` is therefore `__SITE_URL__/?v=2`: share `https://sonlhepuit.github.io/my-wedding/?v=2`. If a preview change does not show up, bump `v` in `og:url` (both the `<meta>` tag and the `\"og:url\"` entry in the page data) and share the new link, or use Facebook's Sharing Debugger (Scrape Again).
