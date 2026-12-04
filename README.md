@@ -24,7 +24,7 @@ Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also 
 
 ## Deploy (GitHub Pages)
 
-Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` so reloading the app-rewritten URL shows the cover. Repository Settings → Pages → Source must be **GitHub Actions**.
+Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` as a fallback for unknown paths. An inline script at the top of each page sets the template's internal route (`/vi/mau-thiep/minimalism-do-dam/demo`) for the Next.js router during start-up, then restores the short URL the guest opened (including query strings) and keeps later router URL writes short. Repository Settings → Pages → Source must be **GitHub Actions**.
 
 Local check of the packaged site: `python3 scripts/build-pages.py --base /my-wedding --output /tmp/site`.
 
