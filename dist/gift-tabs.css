@@ -1,0 +1,54 @@
+/* Gift dialog redesign: one recipient at a time. Palette follows the invitation (burgundy, cream, antique gold). */
+.modal-box[data-gift-enhanced]{--g-wine:#511419;--g-wine-2:#713039;--g-gold:#c6a467;--g-cream:#fff8ef;max-width:420px!important;width:calc(100% - 24px)}
+.modal-box[data-gift-enhanced]>div:last-child{padding:18px 22px 24px!important}
+
+/* Segmented switch with a sliding wine indicator. */
+.gift-tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:#5114190d;border:1px solid #c6a46766;isolation:isolate}
+.gift-tabs::before{content:"";position:absolute;z-index:-1;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:linear-gradient(145deg,var(--g-wine-2),var(--g-wine) 75%);box-shadow:0 4px 12px #51141933;transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.modal-box[data-gift-active="1"] .gift-tabs::before{transform:translateX(100%)}
+.gift-tab{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;padding:7px 8px;border:0;border-radius:999px;background:none;color:var(--g-wine);cursor:pointer;transition:color .3s;-webkit-tap-highlight-color:transparent}
+.gift-tab[aria-selected="true"]{color:#fff6e6}
+.gift-tab__role{font:600 10px/1.3 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.gift-tab__name{font:500 15px/1.3 Georgia,"Times New Roman",serif}
+.gift-tab:focus-visible{outline:2px solid var(--g-gold);outline-offset:2px}
+.gift-hint{margin:14px 0 4px;text-align:center;color:#51141999;font:12px/1.5 system-ui,sans-serif}
+
+/* Only the selected card is shown; it fades in when switching. */
+[data-gift-grid]{display:block!important}
+.modal-box[data-gift-enhanced] [data-gift-card]{display:grid!important;grid-template-columns:1fr 1fr;grid-template-areas:"qr qr" "info info" "save copy";gap:0 10px;max-width:none!important;margin:0 auto;justify-items:center;animation:gift-in .4s ease-out}
+/* Must stay after the rule above (same specificity). */
+.modal-box[data-gift-active="0"] [data-gift-card="1"],.modal-box[data-gift-active="1"] [data-gift-card="0"]{display:none!important}
+@keyframes gift-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.modal-box[data-gift-enhanced] [data-gift-card]>h3{display:none!important}
+
+/* QR inside a viewfinder: gold corner brackets drawn with gradients. */
+.modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(1){grid-area:qr;width:236px!important;height:236px!important;padding:18px!important;margin:8px 0 4px;border:0!important;border-radius:22px!important;box-shadow:0 10px 30px #5114191f!important;
+ background:
+  linear-gradient(var(--g-gold),var(--g-gold)) left 8px top 8px/22px 2px no-repeat,linear-gradient(var(--g-gold),var(--g-gold)) left 8px top 8px/2px 22px no-repeat,
+  linear-gradient(var(--g-gold),var(--g-gold)) right 8px top 8px/22px 2px no-repeat,linear-gradient(var(--g-gold),var(--g-gold)) right 8px top 8px/2px 22px no-repeat,
+  linear-gradient(var(--g-gold),var(--g-gold)) left 8px bottom 8px/22px 2px no-repeat,linear-gradient(var(--g-gold),var(--g-gold)) left 8px bottom 8px/2px 22px no-repeat,
+  linear-gradient(var(--g-gold),var(--g-gold)) right 8px bottom 8px/22px 2px no-repeat,linear-gradient(var(--g-gold),var(--g-gold)) right 8px bottom 8px/2px 22px no-repeat,
+  #fff!important}
+
+.modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2){grid-area:info;margin:14px 0 16px!important;display:flex;flex-direction:column;align-items:center;gap:3px}
+.modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2) p{margin:0;color:var(--g-wine)!important}
+.modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2) p:nth-child(1){font:600 11px/1.4 system-ui,sans-serif!important;letter-spacing:.18em;text-transform:uppercase;opacity:.65}
+.modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2) p:nth-child(2){font:600 24px/1.3 ui-monospace,"SF Mono",Menlo,Consolas,monospace!important;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2) p:nth-child(3){font:600 12px/1.4 system-ui,sans-serif!important;letter-spacing:.12em}
+
+/* Actions: save QR (template button) and copy account number, as matching pills. */
+.modal-box[data-gift-enhanced] [data-gift-card]>:is(a,button),.gift-copy{width:100%;min-height:44px!important;margin:0!important;padding:10px 12px!important;display:inline-flex!important;align-items:center;justify-content:center;gap:7px;border-radius:999px!important;font:500 13px/1 system-ui,sans-serif!important;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.modal-box[data-gift-enhanced] [data-gift-card]>:is(a,button):not(.gift-copy){text-decoration:none;grid-area:save;border:1px solid #51141933!important;background:transparent!important;color:var(--g-wine)!important}
+.modal-box[data-gift-enhanced] [data-gift-card]>:is(a,button):not(.gift-copy) svg,.gift-copy svg{width:16px!important;height:16px!important}
+.gift-copy{grid-area:copy;border:1px solid transparent;background:linear-gradient(145deg,var(--g-wine-2),var(--g-wine) 75%);color:#fff6e6}
+.gift-copy svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.gift-copy.is-done{background:#2f6b4a}
+.modal-box[data-gift-enhanced] [data-gift-card]>:is(a,button):focus-visible{outline:2px solid var(--g-gold);outline-offset:2px}
+
+@media(max-width:380px){
+ .modal-box[data-gift-enhanced]>div:last-child{padding:16px 16px 22px!important}
+ .modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(1){width:216px!important;height:216px!important}
+ .modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2) p:nth-child(2){font-size:21px!important}
+ .gift-tab__name{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.gift-tabs::before,.modal-box[data-gift-enhanced] [data-gift-card]{transition:none;animation:none}}
