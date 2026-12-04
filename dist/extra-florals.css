@@ -1,0 +1,27 @@
+/* Extra bouquets (extra-florals.js). Positions are % of the host card so they scale with it. */
+.xf{position:absolute;display:block;pointer-events:none;z-index:20}
+.xf__drift{display:block;animation:xfFloat 5.6s ease-in-out infinite;will-change:transform}
+/* Same motion as the template's drFloat, defined here so it does not depend on the template injecting it. */
+@keyframes xfFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.xf img{display:block;width:100%;height:auto;filter:drop-shadow(3px 4px 3px rgba(0,0,0,.28))}
+
+/* 1. Map: peony at the top-right, diagonal to the existing bottom-left peony. */
+.xf--map{width:clamp(96px,20%,135px);right:-30px;top:-34px;z-index:500}
+.xf--map img{transform:scaleX(-1) rotate(-8deg)}
+
+/* 2. Banquet card: spray at the lower right, diagonal to the template spray at the upper left. */
+.xf--banquet{width:24%;right:-17%;bottom:12%}
+.xf--banquet img{transform:scaleX(-1) rotate(-12deg)}
+
+/* 3. Ceremony card: peony at the bottom-left corner, diagonal to the template spray on the right. */
+.xf--ceremony{width:28%;max-width:170px;left:-19%;bottom:-10%}
+.xf--ceremony img{transform:rotate(-6deg)}
+
+@media(max-width:767px){
+ /* Narrow screens: the bride/groom switch reaches the right edge, so keep the peony above the panel. */
+ .xf--map{width:50px;right:-8px;top:auto;bottom:calc(100% - 6px)}
+ /* Beside the centred RSVP row, clear of the calendar's Sunday column. */
+ .xf--banquet{width:26%;right:-19%;bottom:0}
+ .xf--ceremony{width:30%;left:-20%;bottom:-11%}
+}
+@media(prefers-reduced-motion:reduce){.xf__drift{animation:none}}
