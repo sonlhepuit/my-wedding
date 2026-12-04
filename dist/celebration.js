@@ -1,14 +1,20 @@
 (function(root){
 'use strict';
 const weddingDates=['2027-01-22','2027-01-23'];
-const testDates=['2026-12-04','2026-12-05'];
+// TEMPORARY review range: fireworks every day from today until the wedding. Set to null before going live.
+const testRange=['2026-12-04','2027-01-21'];
+const vnDate=now=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
 function isWeddingDay(now,dates=weddingDates){
- const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
- return dates.includes(date);
+ return dates.includes(vnDate(now));
+}
+function inRange(now,range){
+ if(!range)return false;
+ const date=vnDate(now);
+ return date>=range[0]&&date<=range[1];
 }
 function fireworkProfile(width){return width<600?{radius:180,shells:3,particles:112,limit:720,interval:1500}:{radius:Math.min(380,width*.3),shells:5,particles:170,limit:1600,interval:1250};}
-if(typeof module==='object'&&module.exports){module.exports={isWeddingDay,fireworkProfile};return;}
-const isActiveDay=()=>isWeddingDay(new Date(),[...weddingDates,...testDates]);
+if(typeof module==='object'&&module.exports){module.exports={isWeddingDay,inRange,fireworkProfile};return;}
+const isActiveDay=()=>{const now=new Date();return isWeddingDay(now)||inRange(now,testRange);};
 const boot=()=>{
  if(document.getElementById('wedding-fireworks'))return;
  const canvas=document.createElement('canvas');canvas.id='wedding-fireworks';canvas.setAttribute('aria-hidden','true');document.body.append(canvas);

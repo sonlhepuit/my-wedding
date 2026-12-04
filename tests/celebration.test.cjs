@@ -11,6 +11,13 @@ test('temporary test days follow Vietnam boundaries without changing real weddin
  assert.equal(isWeddingDay(new Date('2026-12-05T17:00:00Z'),dates),false);
  assert.equal(isWeddingDay(new Date('2027-01-22T06:00:00Z'),dates),true);
 });
+test('review range covers every day until the wedding using Vietnam midnight',()=>{
+ const {inRange}=require('../dist/celebration.js');
+ const range=['2026-12-04','2027-01-21'];
+ for(const d of ['2026-12-03T17:00:00Z','2026-12-25T05:00:00Z','2027-01-01T00:00:00Z','2027-01-21T16:59:59Z'])assert.equal(inRange(new Date(d),range),true,d);
+ for(const d of ['2026-12-03T16:59:59Z','2027-01-21T17:00:00Z'])assert.equal(inRange(new Date(d),range),false,d);
+ assert.equal(inRange(new Date('2026-12-25T05:00:00Z'),null),false);
+});
 test('show has large layered bursts and bounded mobile load',()=>{
  const {fireworkProfile}=require('../dist/celebration.js');
  const phone=fireworkProfile(390),desktop=fireworkProfile(1440);

@@ -118,3 +118,36 @@ body:has(.cover-stage){background:radial-gradient(ellipse at 50% 30%,#772a38,#49
 
 /* Site chrome from the original template app; it appears when hosted under a sub-path such as /my-wedding/. */
 .navbar,nav:has(a[data-bot-screenshot-id^="bottom-nav"]){display:none!important}
+
+/* Album carousel arrows and dots in the invitation palette (template default was a near-black base-200). */
+button[aria-label="Previous photo"],button[aria-label="Next photo"]{width:44px!important;height:44px!important;border:1px solid #c6a467b3!important;background:#fff8efe6!important;color:#511419!important;box-shadow:0 4px 14px #5114192e;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:background .25s,color .25s,border-color .25s,box-shadow .25s,transform .25s!important}
+button[aria-label="Previous photo"]{left:6px!important}
+button[aria-label="Next photo"]{right:6px!important}
+button[aria-label="Previous photo"] svg,button[aria-label="Next photo"] svg{width:18px!important;height:18px!important}
+button[aria-label="Previous photo"]:hover,button[aria-label="Next photo"]:hover{background:linear-gradient(145deg,#713039,#511419 75%)!important;color:#fff6e6!important;border-color:#c6a467!important;box-shadow:0 6px 18px #51141947;transform:translateY(-50%) scale(1.06)!important}
+button[aria-label="Previous photo"]:active,button[aria-label="Next photo"]:active{transform:translateY(-50%) scale(.96)!important}
+button[aria-label="Previous photo"]:focus-visible,button[aria-label="Next photo"]:focus-visible{outline:2px solid #c6a467;outline-offset:3px}
+/* Dots: gold, active one wine. On phones mobile.css turns each dot into a 40x44 tap target that draws the dot with ::after. */
+@media(min-width:768px){
+ button[aria-label^="Go to photo"]{background:#c6a467!important;opacity:.55!important}
+ button[aria-label^="Go to photo"]:hover{opacity:.85!important}
+ button[aria-label^="Go to photo"].w-6{background:#511419!important;opacity:1!important}
+}
+@media(max-width:767px){
+ button[aria-label^="Go to photo"]{opacity:1!important}
+ button[aria-label^="Go to photo"]::after{background:#c6a467!important;opacity:.65;transition:width .3s,background .3s}
+ button[aria-label^="Go to photo"].w-6::after{background:#511419!important;opacity:1;width:20px!important;border-radius:999px!important}
+}
+@media(prefers-reduced-motion:reduce){button[aria-label="Previous photo"]:hover,button[aria-label="Next photo"]:hover{transform:translateY(-50%)!important}}
+
+/* Phone layout fixes (checked at 360, 375, 390 and 430px widths). */
+@media(max-width:767px){
+ /* Ceremony card: with two ceremonies the card is taller, so the right bouquet rose onto the ceremony titles. Keep it outside the text column. */
+ span[class*="-right-[22%]"][class*="bottom-[30%]"]{width:30%!important;right:-21%!important}
+ /* Timeline card bouquet grazed the "LỊCH TRÌNH NGÀY CƯỚI" title. */
+ span[class*="-right-[16%]"][class*="-top-[12%]"]{width:26%!important;right:-19%!important}
+ /* Leave room at the end of the page so the floating call/music buttons and fireworks pill never cover the closing text. */
+ main>div>div[class*="max-w-[480px]"]{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+ /* Map caption was 8px. */
+ .wm-destination-label{font-size:10.5px!important;letter-spacing:1.6px!important}
+}

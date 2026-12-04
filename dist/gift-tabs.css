@@ -1,5 +1,7 @@
 /* Gift dialog redesign: one recipient at a time. Palette follows the invitation (burgundy, cream, antique gold). */
-.modal-box[data-gift-enhanced]{--g-wine:#511419;--g-wine-2:#713039;--g-gold:#c6a467;--g-cream:#fff8ef;max-width:420px!important;width:calc(100% - 24px)}
+.modal-box[data-gift-enhanced]{--g-wine:#511419;--g-wine-2:#713039;--g-gold:#c6a467;--g-cream:#fff8ef;max-width:420px!important;width:calc(100% - 24px);justify-self:center}
+/* Below 640px the template shows a bottom sheet: keep it full width (phones) and centred (small tablets). */
+@media(max-width:639px){.modal-box[data-gift-enhanced]{max-width:480px!important;width:100%}}
 .modal-box[data-gift-enhanced]>div:last-child{padding:18px 22px 24px!important}
 
 /* Segmented switch with a sliding wine indicator. */
@@ -13,12 +15,11 @@
 .gift-tab:focus-visible{outline:2px solid var(--g-gold);outline-offset:2px}
 .gift-hint{margin:14px 0 4px;text-align:center;color:#51141999;font:12px/1.5 system-ui,sans-serif}
 
-/* Only the selected card is shown; it fades in when switching. */
-[data-gift-grid]{display:block!important}
-.modal-box[data-gift-enhanced] [data-gift-card]{display:grid!important;grid-template-columns:1fr 1fr;grid-template-areas:"qr qr" "info info" "save copy";gap:0 10px;max-width:none!important;margin:0 auto;justify-items:center;animation:gift-in .4s ease-out}
+/* Both cards share one grid cell and cross-fade, so switching never changes layout or position. */
+[data-gift-grid]{display:grid!important;grid-template-areas:"stack"}
+.modal-box[data-gift-enhanced] [data-gift-card]{grid-area:stack;display:grid!important;grid-template-columns:1fr 1fr;grid-template-areas:"qr qr" "info info" "save copy";gap:0 10px;max-width:none!important;margin:0 auto;justify-items:center;transition:opacity .28s ease,visibility .28s}
 /* Must stay after the rule above (same specificity). */
-.modal-box[data-gift-active="0"] [data-gift-card="1"],.modal-box[data-gift-active="1"] [data-gift-card="0"]{display:none!important}
-@keyframes gift-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.modal-box[data-gift-active="0"] [data-gift-card="1"],.modal-box[data-gift-active="1"] [data-gift-card="0"]{opacity:0;visibility:hidden;pointer-events:none}
 .modal-box[data-gift-enhanced] [data-gift-card]>h3{display:none!important}
 
 /* QR inside a viewfinder: gold corner brackets drawn with gradients. */
@@ -52,3 +53,14 @@
  .gift-tab__name{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){.gift-tabs::before,.modal-box[data-gift-enhanced] [data-gift-card]{transition:none;animation:none}}
+
+/* Short phone screens (e.g. iPhone SE with Safari toolbars, ~548px tall): keep both action buttons in view without scrolling. */
+@media(max-height:700px){
+ .modal-box[data-gift-enhanced]>div:first-child{padding-top:16px!important;padding-bottom:12px!important}
+ .modal-box[data-gift-enhanced]>div:last-child{padding:12px 18px 16px!important}
+ .gift-tab{min-height:46px;padding:5px 8px}
+ .gift-hint{margin:8px 0 2px}
+ .modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(1){width:184px!important;height:184px!important;padding:14px!important;margin:4px 0 2px}
+ .modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2){margin:8px 0 10px!important}
+ .modal-box[data-gift-enhanced] [data-gift-card]>div:nth-of-type(2) p:nth-child(2){font-size:21px!important}
+}
