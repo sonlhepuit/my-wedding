@@ -117,4 +117,4 @@ body:has(.cover-stage){background:radial-gradient(ellipse at 50% 30%,#772a38,#49
 }
 
 /* Site chrome from the original template app; it appears when hosted under a sub-path such as /my-wedding/. */
-.navbar{display:none!important}
+.navbar,nav:has(a[data-bot-screenshot-id^="bottom-nav"]){display:none!important}
