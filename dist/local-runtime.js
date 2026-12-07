@@ -21,7 +21,7 @@ const update=()=>{
   for(const image of shell.querySelectorAll('img[src*="flower2-decoration"]'))image.parentElement.classList.add('cover-florals');
  }
 
- if(document.title!=="Hồng Sơn ♡ Lan Anh · Thiệp mời cưới 23.01.2027")document.title="Hồng Sơn ♡ Lan Anh · Thiệp mời cưới 23.01.2027";
+ if(document.title!=="Hồng Sơn ♡ Lan Anh")document.title="Hồng Sơn ♡ Lan Anh";
  if(document.querySelector('h1'))for(const span of document.querySelectorAll('span[dir="auto"]'))if(span.textContent==='23 tháng 1, 2027')span.textContent='22–23 tháng 1, 2027';
  for(const image of document.querySelectorAll('img'))if(image.getAttribute('src')?.includes('/images/envelope/minimalism_darkred.webp'))image.src=envelope;
  for(const f of document.querySelectorAll('iframe'))if(f.src.includes('/maps/embed/v1/place')){const q=new URL(f.src).searchParams.get('q');f.src='https://maps.google.com/maps?output=embed&q='+encodeURIComponent(q||'20.191528,106.280546');}

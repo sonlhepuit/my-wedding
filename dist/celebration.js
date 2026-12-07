@@ -83,8 +83,11 @@ const boot=()=>{
  }
  function sync(){
   enabled=!motion.matches&&(manual===null?isActiveDay():manual);
-  button.textContent=enabled?'✦ Tắt pháo hoa':'✦ Xem pháo hoa';button.setAttribute('aria-pressed',String(enabled));
-  button.title=motion.matches?'Bật chuyển động trong cài đặt thiết bị để xem pháo hoa':(isActiveDay()?'Chúc mừng ngày cưới!':'Xem thử pháo hoa trong 20 giây');
+  // Icon-only round button; the label stays available to screen readers and as a tooltip.
+  if(!button.querySelector('svg'))button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><g class="fw-burst" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 2.8v3.4M12 17.8v3.4M2.8 12h3.4M17.8 12h3.4M5.5 5.5l2.4 2.4M16.1 16.1l2.4 2.4M5.5 18.5l2.4-2.4M16.1 7.9l2.4-2.4"/></g><circle cx="12" cy="12" r="2.3" fill="currentColor"/><path class="fw-slash" d="M4.5 19.5l15-15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const label=enabled?'Tắt pháo hoa':'Xem pháo hoa';
+  button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',String(enabled));button.classList.toggle('is-on',enabled);
+  button.title=motion.matches?'Bật chuyển động trong cài đặt thiết bị để xem pháo hoa':(enabled?'Tắt pháo hoa':(isActiveDay()?'Bật lại pháo hoa':'Xem thử pháo hoa trong 20 giây'));
   if(frame){cancelAnimationFrame(frame);frame=0;}
   if(enabled&&!document.hidden){last=performance.now();next=0;frame=requestAnimationFrame(draw);}else{ctx.clearRect(0,0,width,height);particles=[];rockets=[];queue=[];flashes=[];}
  }

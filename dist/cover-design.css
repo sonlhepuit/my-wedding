@@ -146,8 +146,11 @@ button[aria-label="Previous photo"]:focus-visible,button[aria-label="Next photo"
  span[class*="-right-[22%]"][class*="bottom-[30%]"]{width:30%!important;right:-21%!important}
  /* Timeline card bouquet grazed the "LỊCH TRÌNH NGÀY CƯỚI" title. */
  span[class*="-right-[16%]"][class*="-top-[12%]"]{width:26%!important;right:-19%!important}
- /* Leave room at the end of the page so the floating call/music buttons and fireworks pill never cover the closing text. */
- main>div>div[class*="max-w-[480px]"]{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+ /* End of page: the template reserved 76px on <body> for its own bottom nav (hidden here), which left a large blank.
+    Keep only a small safe-area gap and narrow the closing lines so they sit clear of the floating button column. */
+ body{padding-bottom:0!important}
+ main>div>div[class*="max-w-[480px]"]{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+ footer>span[class*="whitespace-pre-line"]{max-width:calc(100vw - 150px)!important;text-align:center}
  /* Map caption was 8px. */
  .wm-destination-label{font-size:10.5px!important;letter-spacing:1.6px!important}
 }

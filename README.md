@@ -16,7 +16,7 @@ Downloaded assets include unused files from other templates; these are retained 
 
 ## Background music
 
-User-provided audio is stored at `dist/music/mot-doi.mp3` and referenced by an HTML `<audio autoplay loop>` element. `dist/music-player.js` provides a compact music toggle; the ring rotates while playing. Audible autoplay is attempted on page load, with a user-gesture fallback when blocked by the browser. No YouTube player is used.
+Background music is `dist/music/mashup-le-duong-mot-doi.mp3` (Mashup Lễ Đường x Một Đời – Mobuds ft Wenne; the earlier `mot-doi.mp3` is kept but no longer referenced), and referenced by an HTML `<audio autoplay loop>` element. `dist/music-player.js` provides a compact music toggle; the ring rotates while playing. Audible autoplay is attempted on page load, with a user-gesture fallback when blocked by the browser. No YouTube player is used.
 
 Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also run every day in `testRange` (currently 2026-12-04 → 2027-01-21) in `dist/celebration.js`; set `testRange` to `null` before going live.
 

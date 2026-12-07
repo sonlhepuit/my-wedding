@@ -1,0 +1,11 @@
+/* Timeline icons matched to each milestone (timeline-icons.js sets data-tl-icon).
+   Illustrated icons in the template's own painted style, replacing the order-based camera/cake/cook. */
+[data-timeline] li img[src*="/themes/minimalism-dark-red/"]{display:none!important}
+[data-timeline] li[data-tl-icon]>span:first-child{position:relative}
+[data-timeline] li[data-tl-icon]>span:first-child::before{content:"";position:absolute;top:50%;right:3.6em;width:42px;height:42px;transform:translateY(-50%);background:center/contain no-repeat;pointer-events:none}
+[data-timeline] li[data-tl-icon="welcome"]>span:first-child::before{background-image:url("/images/themes/minimalism-dark-red/tl-welcome.webp")}
+[data-timeline] li[data-tl-icon="feast"]>span:first-child::before{background-image:url("/images/themes/minimalism-dark-red/tl-feast.webp")}
+[data-timeline] li[data-tl-icon="depart"]>span:first-child::before{background-image:url("/images/themes/minimalism-dark-red/tl-depart.webp")}
+[data-timeline] li[data-tl-icon="bride"]>span:first-child::before{background-image:url("/images/themes/minimalism-dark-red/tl-bride.webp")}
+[data-timeline] li[data-tl-icon="rings"]>span:first-child::before{background-image:url("/images/themes/minimalism-dark-red/tl-rings.webp")}
+@media(max-width:767px){[data-timeline] li[data-tl-icon]>span:first-child::before{width:36px;height:36px;right:3.4em}}

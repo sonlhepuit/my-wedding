@@ -21,6 +21,30 @@
   call.innerHTML=phoneIcon;
   nodes.push(call);
 
+  // Computers usually cannot place a call (tel: does nothing), so show the number with a copy button there.
+  // Phones and tablets (touch, no fine pointer) keep the normal tel: link that opens the dialer.
+  const noDialer=()=>window.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  const pop=document.createElement('div');
+  pop.id='wedding-call-pop';pop.className='call-pop';pop.setAttribute('role','dialog');pop.setAttribute('aria-label','Số điện thoại');pop.hidden=true;
+  pop.innerHTML='<span class="call-pop__label">Gọi chú rể</span><strong class="call-pop__num"></strong><button type="button" class="call-pop__copy">Sao chép</button>';
+  pop.querySelector('.call-pop__num').textContent=PHONE.replace(/(\d{4})(\d{3})(\d{3})/,'$1 $2 $3');
+  const copyBtn=pop.querySelector('.call-pop__copy');
+  copyBtn.addEventListener('click',e=>{
+   e.stopPropagation();
+   const done=()=>{copyBtn.textContent='Đã chép ✓';setTimeout(()=>{copyBtn.textContent='Sao chép';},1600);};
+   (navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(PHONE):Promise.reject()).then(done).catch(()=>{
+    const t=document.createElement('textarea');t.value=PHONE;t.style.cssText='position:fixed;opacity:0';document.body.append(t);t.select();
+    try{document.execCommand('copy');done();}catch{}t.remove();
+   });
+  });
+  call.addEventListener('click',e=>{
+   if(!noDialer())return;
+   e.preventDefault();pop.hidden=!pop.hidden;
+  });
+  document.addEventListener('click',e=>{if(!pop.hidden&&!pop.contains(e.target)&&!call.contains(e.target))pop.hidden=true;});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')pop.hidden=true;});
+  nodes.push(pop);
+
   if(MESSENGER_URL&&!readHidden()){
    const wrap=document.createElement('div');
    wrap.id='wedding-message';wrap.className='contact-fab-wrap';wrap.style.setProperty('--slot','2');
