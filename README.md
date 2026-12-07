@@ -36,4 +36,4 @@ Welcome now opens through the original client-side envelope state, with a 1.2s C
 
 ## Link preview (Facebook / Messenger / Zalo)
 
-Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` is filled with the Pages URL at build time. Apps cache previews per URL, and Facebook follows `og:url`. `og:url` is therefore `__SITE_URL__/?v=2`: share `https://sonlhepuit.github.io/my-wedding/?v=2`. If a preview change does not show up, bump `v` in `og:url` (both the `<meta>` tag and the `\"og:url\"` entry in the page data) and share the new link, or use Facebook's Sharing Debugger (Scrape Again).
+Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` is filled with the Pages URL at build time. Apps cache previews per URL, and Facebook follows `og:url`. `og:url` is therefore `__SITE_URL__/?v=4`: share `https://sonlhepuit.github.io/my-wedding/?v=4`. If a preview change does not show up, bump `v` in `og:url` (both the `<meta>` tag and the `\"og:url\"` entry in the page data) and share the new link, or use Facebook's Sharing Debugger (Scrape Again).
