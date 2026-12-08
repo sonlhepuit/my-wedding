@@ -4,7 +4,7 @@ import argparse, re, shutil, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:local-runtime|music-player|contact-buttons|gift-tabs|rsvp-message|extra-florals|timeline-icons|celebration|cover-design|mobile|wedding-calendar|wedding-map)\.(?:js|css)|wedding-route\.json|opened\.html|favicon\.ico|(?:apple-touch-icon|icon)(?:-\d+)?-v2\.png)''')
+ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:invitation-guests|local-runtime|music-player|contact-buttons|gift-tabs|rsvp-message|extra-florals|timeline-icons|celebration|cover-design|mobile|wedding-calendar|wedding-map)\.(?:js|css)|wedding-route\.json|opened\.html|favicon\.ico|(?:apple-touch-icon|icon)(?:-\d+)?-v2\.png)''')
 # Link-preview tags (og:url, og:image, canonical) need absolute URLs; pages hold this placeholder.
 SITE_URL = '__SITE_URL__'
 

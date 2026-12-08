@@ -37,3 +37,10 @@ Welcome now opens through the original client-side envelope state, with a 1.2s C
 ## Link preview (Facebook / Messenger / Zalo)
 
 Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` is filled with the Pages URL at build time. Apps cache previews per URL, and Facebook follows `og:url`. `og:url` is therefore `__SITE_URL__/?v=4`: share `https://sonlhepuit.github.io/my-wedding/?v=4`. If a preview change does not show up, bump `v` in `og:url` (both the `<meta>` tag and the `\"og:url\"` entry in the page data) and share the new link, or use Facebook's Sharing Debugger (Scrape Again).
+
+
+## Link mời có tên khách
+
+Thêm `?to=` vào địa chỉ thiệp, ví dụ `/?to=B%C3%A1c%20Minh%20c%C3%B9ng%20gia%20%C4%91%C3%ACnh`. Khi không có tên, màn welcome hiện “Quý khách”. Câu mời: “tới dự tiệc mừng lễ thành hôn”. Tên khách chỉ hiển thị ở màn welcome, được chèn bằng textContent và giới hạn 120 ký tự.
+
+Mở `/guest-links.html` (hoặc `/my-wedding/guest-links.html` trên GitHub Pages) để tạo link hàng loạt: nhập địa chỉ thiệp đã deploy, mỗi dòng một tên, rồi sao chép từng link hoặc tải CSV. Công cụ bỏ dòng trống và tên trùng. Danh sách không lưu vào database hoặc localStorage; cần tải CSV trước khi đóng trang. Tên nằm trong query string, nên người nhận chuyển tiếp link sẽ giữ tên mời. Trang tạo link là trang tĩnh công khai, không có đăng nhập.
