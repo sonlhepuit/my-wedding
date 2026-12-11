@@ -33,8 +33,8 @@ test('renaming the same ID during JSON import preserves the link identity',()=>{
 test('UUID links contain no recipient name and resolve names from the deployed JSON',()=>{
  const {guestURL,recipientById}=require('../dist/invitation-guests.js');
  const id='63e8b9f1-ff6c-4a01-9d93-94da537a7b02';
- const url=new URL(guestURL(base+'?to=old&open=1',id));
- assert.equal(url.searchParams.get('guest'),id);assert.equal(url.searchParams.has('to'),false);assert.equal(url.searchParams.has('open'),false);
+ const url=new URL(guestURL(base+'?to=old&open=1&v=4&guest=old',id));
+ assert.equal(url.pathname,'/my-wedding/invite/'+id+'/');assert.equal(url.searchParams.has('guest'),false);assert.equal(url.search,'');assert.equal(url.searchParams.has('to'),false);assert.equal(url.searchParams.has('open'),false);
  assert.equal(recipientById({version:1,guests:[{id,name:'Bác Minh'}]},id),'Bác Minh');
  assert.equal(recipientById({version:1,guests:[]},id),null);
  assert.throws(()=>guestURL(base,'bad&to=other'));

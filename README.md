@@ -24,7 +24,7 @@ Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also 
 
 ## Deploy (GitHub Pages)
 
-Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` as a fallback for unknown paths. An inline script at the top of each page sets the template's internal route (`/vi/mau-thiep/minimalism-do-dam/demo`) for the Next.js router during start-up, then restores the short URL the guest opened (including query strings) and keeps later router URL writes short. Repository Settings → Pages → Source must be **GitHub Actions**.
+Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` as a fallback for unknown paths. There are no history overrides or temporary startup routes. Old template HTML is excluded from deployment; the page module is published under an invitation asset path. Repository Settings → Pages → Source must be **GitHub Actions**.
 
 Local check of the packaged site: `python3 scripts/build-pages.py --base /my-wedding --output /tmp/site`.
 
@@ -47,7 +47,7 @@ Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` 
 {"version":1,"invitationUrl":"https://sonlhepuit.github.io/my-wedding/","guests":[{"id":"63e8b9f1-ff6c-4a01-9d93-94da537a7b02","name":"Bác Minh cùng gia đình","sent":false}]}
 ```
 
-Link mới: `/invite/<id>/?guest=<id>`. Bước build sinh HTML riêng cho từng ID với title, Open Graph và canonical riêng, giúp preview chia sẻ có tên người nhận. Link chỉ có query `?guest=<id>` vẫn tra tên khi mở thiệp nhưng không có preview riêng trên Pages. Thiệp đọc tên từ JSON đã deploy. Giữ nguyên ID khi sửa tên hoặc cập nhật file; xóa ID sẽ khiến link hiện “Quý khách”. Link cũ `?to=<tên>` vẫn hoạt động. UUID không phải cơ chế xác thực; không lưu thông tin nhạy cảm trong JSON công khai.
+Link mới: `/invite/<id>/`. Bước build sinh HTML riêng cho từng ID với title, Open Graph và canonical riêng, giúp preview chia sẻ có tên người nhận. Link chỉ có query `?guest=<id>` vẫn tra tên khi mở thiệp nhưng không có preview riêng trên Pages. Thiệp đọc tên từ JSON đã deploy. Giữ nguyên ID khi sửa tên hoặc cập nhật file; xóa ID sẽ khiến link hiện “Quý khách”. Link cũ `?to=<tên>` vẫn hoạt động. UUID không phải cơ chế xác thực; không lưu thông tin nhạy cảm trong JSON công khai.
 
 `guest-links.html` quản lý bằng bảng 25/50/100 hàng, tìm kiếm không dấu, lọc trạng thái đã gửi, sửa tên, xóa/hoàn tác, xuất CSV và nhập/xuất JSON. Thay đổi tự lưu bản nháp trong localStorage trên trình duyệt hiện tại. Đây không phải lưu trên server hay đồng bộ giữa các máy.
 

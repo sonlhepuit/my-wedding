@@ -8,7 +8,20 @@ ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts
 # Link-preview tags (og:url, og:image, canonical) need absolute URLs; pages hold this placeholder.
 SITE_URL = '__SITE_URL__'
 
+# The two original page chunks are byte-identical exports of one module.
+# Publish the module under one stable invitation path; never publish the old page.
+PAGE_ASSET_ALIASES = {
+    'app/vi/mau-thiep/%5BtemplateId%5D/demo/': 'app/invitation/',
+    'app/vi/mau-thiep/[templateId]/demo/': 'app/invitation/',
+}
+
+def public_asset_path(value):
+    for old, new in PAGE_ASSET_ALIASES.items():
+        value = value.replace(old, new)
+    return value
+
 def rewrite(text, base, site_url):
+    text = public_asset_path(text)
     text = ASSET.sub(lambda m: base + m.group(0), text) if base else text
     return text.replace(SITE_URL, site_url)
 
@@ -55,10 +68,12 @@ def build(base, output, site_url=''):
     paths = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'dist'], cwd=ROOT).decode().split('\0')
     count = 0
     for relative in sorted(set(filter(None, paths))):
+        if relative.startswith('dist/vi/mau-thiep/'):
+            continue
         source = ROOT / relative
         if not source.is_file():
             continue
-        dest = output / source.relative_to(ROOT / 'dist')
+        dest = output / public_asset_path(source.relative_to(ROOT / 'dist').as_posix())
         dest.parent.mkdir(parents=True, exist_ok=True)
         if source.suffix in ('.html', '.js', '.css', '.json', '.svg'):
             dest.write_text(rewrite(source.read_text(), base, site_url))
@@ -68,7 +83,7 @@ def build(base, output, site_url=''):
     personalized = guest_pages(output, site_url, base)
     print(f'Generated {personalized} personalized preview pages')
     (output / '.nojekyll').touch()
-    # The app rewrites the URL to /vi/mau-thiep/.../demo; serve the cover when that URL is reloaded.
+    # Unknown invitation links show the cover without navigating to a template route.
     shutil.copy2(output / 'index.html', output / '404.html')
     print(f'Packaged {count} files at {output}, base path: {base or "/"}, site URL: {site_url or "(relative)"}')
 

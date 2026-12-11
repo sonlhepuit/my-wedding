@@ -4,6 +4,8 @@ test('build generates unique server-rendered guest previews and rejects path tra
 import importlib.util,tempfile,json
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('pages','scripts/build-pages.py');mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+assert mod.public_asset_path('_next/static/chunks/app/vi/mau-thiep/%5BtemplateId%5D/demo/page.js') == '_next/static/chunks/app/invitation/page.js'
+assert mod.public_asset_path('_next/static/chunks/app/vi/mau-thiep/[templateId]/demo/page.js') == '_next/static/chunks/app/invitation/page.js'
 with tempfile.TemporaryDirectory() as folder:
  p=Path(folder);(p/'index.html').write_text('<title>Old</title><meta property="og:title" content="Old"/><meta name="twitter:title" content="Old"/><meta property="og:url" content="old"/><link rel="canonical" href="old"/>')
  (p/'guests.json').write_text(json.dumps({'version':1,'guests':[{'id':'uuid-a','name':'Anh A & Chị B'},{'id':'uuid-b','name':'Bác Minh'}]}))
