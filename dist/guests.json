@@ -1,0 +1,420 @@
+{
+  "version": 1,
+  "invitationUrl": "https://sonlhepuit.github.io/my-wedding/",
+  "guests": [
+    {
+      "id": "98db5bbd-b321-49d9-868b-be1c740ae6cb",
+      "name": "Anh Trần Vũ Việt Anh cùng gia đình",
+      "fullName": "Trần Vũ Việt Anh",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 1,
+      "sent": false
+    },
+    {
+      "id": "739b79c8-762c-4e37-93ca-e1fa820aa8b3",
+      "name": "Chị Phạm Ngọc Bích Quyên cùng gia đình",
+      "fullName": "Phạm Ngọc Bích Quyên",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 2,
+      "sent": false
+    },
+    {
+      "id": "9ec13218-16c6-4cf7-9e81-51a9fede86a9",
+      "name": "Anh Hoàng Lê Quân và người thương",
+      "fullName": "Hoàng Lê Quân",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 3,
+      "sent": false
+    },
+    {
+      "id": "7b123205-8f18-45c1-9abf-9eb9c26cb4b2",
+      "name": "Anh Nguyễn Quang Trung cùng gia đình",
+      "fullName": "Nguyễn Quang Trung",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 4,
+      "sent": false
+    },
+    {
+      "id": "f90f7497-ecd3-45c8-9291-17d6978e66d8",
+      "name": "Anh Tống Quang Trung cùng gia đình",
+      "fullName": "Tống Quang Trung",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 5,
+      "sent": false
+    },
+    {
+      "id": "c7ff43f3-553f-42d2-90b6-da7746fe15b0",
+      "name": "Chị Võ Thị Huyền cùng gia đình",
+      "fullName": "Võ Thị Huyền",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 6,
+      "sent": false
+    },
+    {
+      "id": "d9a017fa-936a-4a05-9df0-9b97b2152f61",
+      "name": "Chị Nguyễn Thị Phương Dung cùng gia đình",
+      "fullName": "Nguyễn Thị Phương Dung",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 7,
+      "sent": false
+    },
+    {
+      "id": "45fef083-f5e0-473e-a81e-8c8abc08c7a8",
+      "name": "Chị Đặng Thị Kim Thoa cùng gia đình",
+      "fullName": "Đặng Thị Kim THoa",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 8,
+      "sent": false
+    },
+    {
+      "id": "0a65dd00-c949-4cc8-802a-4c5f24562fa6",
+      "name": "Em Vũ Hồng Phương và người thương",
+      "fullName": "Vũ Hồng Phương",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 9,
+      "sent": false
+    },
+    {
+      "id": "ade2fab8-56e4-4247-a27c-c741a4e8468f",
+      "name": "Chị Lưu Thị Hồng Ngọc cùng gia đình",
+      "fullName": "Lưu Thị Hồng Ngọc",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 10,
+      "sent": false
+    },
+    {
+      "id": "4382c0a0-4a68-4395-a8c5-37859536e711",
+      "name": "Em Nguyễn Phương Thảo và người thương",
+      "fullName": "Nguyễn Phương Thảo",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 11,
+      "sent": false
+    },
+    {
+      "id": "5fb36b92-d8e5-434f-86d5-1b0500adfc42",
+      "name": "Em Nguyễn Nhật Nam và người thương",
+      "fullName": "Nguyễn Nhật Nam",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 12,
+      "sent": false
+    },
+    {
+      "id": "50e8e525-8cbe-4b7d-8c7e-966cdef4cc79",
+      "name": "Em Lâm Văn Thái và người thương",
+      "fullName": "Lâm Văn Thái",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 13,
+      "sent": false
+    },
+    {
+      "id": "e065808b-3f9e-4ec4-99b7-bf30283f3c16",
+      "name": "Em Trần Đình Phong và người thương",
+      "fullName": "Trần Đình Phong",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 14,
+      "sent": false
+    },
+    {
+      "id": "47c58d66-7330-429d-afde-d4c66e344b10",
+      "name": "Em Nguyễn Văn Mạnh và người thương",
+      "fullName": "Nguyễn Văn Mạnh",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 15,
+      "sent": false
+    },
+    {
+      "id": "e0badb2c-3d19-4425-a6d7-1f3eebdbad46",
+      "name": "Em Vũ Quyền Linh và người thương",
+      "fullName": "Vũ Quyền Linh",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 16,
+      "sent": false
+    },
+    {
+      "id": "d16f5abd-4280-4d94-80c4-4b12b0fe0eb8",
+      "name": "Em Lê Mạnh Quân và người thương",
+      "fullName": "Lê Mạnh Quân",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 17,
+      "sent": false
+    },
+    {
+      "id": "13e4a176-f5ab-4d79-a1a5-9d63f1d8ddbb",
+      "name": "Em Pham Cao Khang và người thương",
+      "fullName": "Pham Cao Khang",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 18,
+      "sent": false
+    },
+    {
+      "id": "ba19b342-ee3d-4138-b1e7-dc938c9a1dbf",
+      "name": "Em Nguyễn Hải Đăng và người thương",
+      "fullName": "Nguyễn Hải Đăng",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 20,
+      "sent": false
+    },
+    {
+      "id": "a11624b4-8bbf-449b-afee-a76eeb2c3c5f",
+      "name": "Em Nguyễn Gia Huy và người thương",
+      "fullName": "Nguyễn Gia Huy",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 21,
+      "sent": false
+    },
+    {
+      "id": "a359aa62-14c4-4fea-a518-1a013c539477",
+      "name": "Em Phí Xuân Hoàn và người thương",
+      "fullName": "Phí Xuân Hoàn",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 22,
+      "sent": false
+    },
+    {
+      "id": "e9e6de49-67e1-48f6-8da1-dcb110a60157",
+      "name": "Em Đặng Hoàng Anh và người thương",
+      "fullName": "Đặng Hoàng Anh",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 24,
+      "sent": false
+    },
+    {
+      "id": "78e7fcce-c126-44a7-a16b-4376d935c043",
+      "name": "Em Hoàng Anh Minh và người thương",
+      "fullName": "Hoàng Anh Minh",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 25,
+      "sent": false
+    },
+    {
+      "id": "cf57a65c-df5b-45fd-8fd4-ce74b6b7e6d0",
+      "name": "Em Nguyễn Xuân Đức và người thương",
+      "fullName": "Nguyễn Xuân Đức",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 26,
+      "sent": false
+    },
+    {
+      "id": "705ae73c-3813-4e14-8357-f07cbc39ae2d",
+      "name": "Em Phan Anh Khoa và người thương",
+      "fullName": "Phan Anh Khoa",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 27,
+      "sent": false
+    },
+    {
+      "id": "bd0e63d0-38b9-4621-991b-b40023416e3d",
+      "name": "Em Đỗ Ngọc Thuyết và người thương",
+      "fullName": "Đỗ Ngọc Thuyết",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 28,
+      "sent": false
+    },
+    {
+      "id": "ef2dfc67-6de3-48b0-8a91-a8a62b8b9ab2",
+      "name": "Em Lê Anh Quân và người thương",
+      "fullName": "Lê Anh Quân",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 29,
+      "sent": false
+    },
+    {
+      "id": "110303fa-850a-4745-80d5-4d80afe16c59",
+      "name": "Em Nguyễn Văn Hoàng và người thương",
+      "fullName": "Nguyễn Văn Hoàng",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 30,
+      "sent": false
+    },
+    {
+      "id": "66f3f687-4177-447f-852d-74f301c720c6",
+      "name": "Em Trần Tiến Trường và người thương",
+      "fullName": "Trần Tiến Trường",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 31,
+      "sent": false
+    },
+    {
+      "id": "1e411152-d61c-42af-b547-178628332cd2",
+      "name": "Em Lê Văn Tâm và người thương",
+      "fullName": "Lê Văn Tâm",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 33,
+      "sent": false
+    },
+    {
+      "id": "8911645c-d371-42ed-b03a-6a38f17d09d5",
+      "name": "Em Đàm Trọng Hưng và người thương",
+      "fullName": "Đàm Trọng Hưng",
+      "group": "Đồng nghiệp",
+      "side": "Nhà trai",
+      "sourceIndex": 36,
+      "sent": false
+    },
+    {
+      "id": "dbbbb28f-dba3-479d-b489-761173773c0a",
+      "name": "Em Nhã và người thương",
+      "fullName": "Anh Nhã",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 37,
+      "sent": false
+    },
+    {
+      "id": "79af6c95-9297-4fe6-a6fc-f0c5386ade65",
+      "name": "Em Quý và người thương",
+      "fullName": "Anh Quý",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 38,
+      "sent": false
+    },
+    {
+      "id": "956db8f0-323e-4308-8c88-a8b29fec8c5d",
+      "name": "Em Duy (Khoái) và người thương",
+      "fullName": "Anh Duy (Khoái)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 39,
+      "sent": false
+    },
+    {
+      "id": "12b65436-27e0-41c5-8e3a-e7779eb9b47d",
+      "name": "Em Hòa (Hảo) và người thương",
+      "fullName": "Hòa (Hảo)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 40,
+      "sent": false
+    },
+    {
+      "id": "200a90e1-0e99-4c05-95cd-a5f240cf206c",
+      "name": "Em Huy (Lộc) và người thương",
+      "fullName": "Huy (Lộc)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 41,
+      "sent": false
+    },
+    {
+      "id": "38309172-c497-42d8-9122-45049a8cc844",
+      "name": "Em Đạt (Thỏa) và người thương",
+      "fullName": "Đạt (Thỏa)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 42,
+      "sent": false
+    },
+    {
+      "id": "751b6a06-31ee-4bde-b945-c787376520ea",
+      "name": "Em Bắc (Ninh) và người thương",
+      "fullName": "Bắc (Ninh)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 43,
+      "sent": false
+    },
+    {
+      "id": "3907cb86-1179-47eb-bbd4-7cbe146d5a87",
+      "name": "Em Chiến ( Tảo) và người thương",
+      "fullName": "Chiến ( Tảo)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 44,
+      "sent": false
+    },
+    {
+      "id": "fd4edb09-2a92-4c9d-aeb1-eef0b03da49f",
+      "name": "Em Hiên và người thương",
+      "fullName": "Hiên",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 45,
+      "sent": false
+    },
+    {
+      "id": "81b3d4db-4c43-443f-9377-060c343334fc",
+      "name": "Em Dưỡng (Phụng) và người thương",
+      "fullName": "Anh Dưỡng (Phụng)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 46,
+      "sent": false
+    },
+    {
+      "id": "0a7edf53-4b33-4511-811a-055ed7cc5d45",
+      "name": "Em Vui (Phụng) và người thương",
+      "fullName": "Chị Vui (Phụng)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 47,
+      "sent": false
+    },
+    {
+      "id": "25bf8821-581d-43c6-b9b8-9d498e8526a3",
+      "name": "Em Hiền (Phụng) và người thương",
+      "fullName": "Chị Hiền (Phụng)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 48,
+      "sent": false
+    },
+    {
+      "id": "00589e37-2d1a-4e56-a538-b4df2bf71921",
+      "name": "Em Tươi (Phụng) và người thương",
+      "fullName": "Chị Tươi (Phụng)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 49,
+      "sent": false
+    },
+    {
+      "id": "93a99770-9e2d-41a3-b471-b8947165a6da",
+      "name": "Em Hoán và người thương",
+      "fullName": "Hoán",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 50,
+      "sent": false
+    },
+    {
+      "id": "51e8d666-8577-4d0d-b2f2-0db383797d3e",
+      "name": "Em Hưng (Hảo) và người thương",
+      "fullName": "Hưng (Hảo)",
+      "group": "Hàng xóm",
+      "side": "Nhà trai",
+      "sourceIndex": 51,
+      "sent": false
+    }
+  ]
+}

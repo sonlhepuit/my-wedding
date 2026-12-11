@@ -39,8 +39,18 @@ Welcome now opens through the original client-side envelope state, with a 1.2s C
 Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` is filled with the Pages URL at build time. Apps cache previews per URL, and Facebook follows `og:url`. `og:url` is therefore `__SITE_URL__/?v=4`: share `https://sonlhepuit.github.io/my-wedding/?v=4`. If a preview change does not show up, bump `v` in `og:url` (both the `<meta>` tag and the `\"og:url\"` entry in the page data) and share the new link, or use Facebook's Sharing Debugger (Scrape Again).
 
 
-## Link mời có tên khách
+## Danh sách khách và link cố định
 
-Thêm `?to=` vào địa chỉ thiệp, ví dụ `/?to=B%C3%A1c%20Minh%20c%C3%B9ng%20gia%20%C4%91%C3%ACnh`. Khi không có tên, màn welcome hiện “Quý khách”. Câu mời: “tới dự tiệc mừng lễ thành hôn”. Tên khách chỉ hiển thị ở màn welcome, được chèn bằng textContent và giới hạn 120 ký tự.
+`dist/guests.json` là dữ liệu công khai của lời mời. Cấu trúc:
 
-Mở `/guest-links.html` (hoặc `/my-wedding/guest-links.html` trên GitHub Pages) để tạo link hàng loạt: nhập địa chỉ thiệp đã deploy, mỗi dòng một tên, rồi sao chép từng link hoặc tải CSV. Công cụ bỏ dòng trống và tên trùng. Danh sách không lưu vào database hoặc localStorage; cần tải CSV trước khi đóng trang. Tên nằm trong query string, nên người nhận chuyển tiếp link sẽ giữ tên mời. Trang tạo link là trang tĩnh công khai, không có đăng nhập.
+```json
+{"version":1,"invitationUrl":"https://sonlhepuit.github.io/my-wedding/","guests":[{"id":"63e8b9f1-ff6c-4a01-9d93-94da537a7b02","name":"Bác Minh cùng gia đình","sent":false}]}
+```
+
+Link mới: `/invite/<id>/?guest=<id>`. Bước build sinh HTML riêng cho từng ID với title, Open Graph và canonical riêng, giúp preview chia sẻ có tên người nhận. Link chỉ có query `?guest=<id>` vẫn tra tên khi mở thiệp nhưng không có preview riêng trên Pages. Thiệp đọc tên từ JSON đã deploy. Giữ nguyên ID khi sửa tên hoặc cập nhật file; xóa ID sẽ khiến link hiện “Quý khách”. Link cũ `?to=<tên>` vẫn hoạt động. UUID không phải cơ chế xác thực; không lưu thông tin nhạy cảm trong JSON công khai.
+
+`guest-links.html` quản lý bằng bảng 25/50/100 hàng, tìm kiếm không dấu, lọc trạng thái đã gửi, sửa tên, xóa/hoàn tác, xuất CSV và nhập/xuất JSON. Thay đổi tự lưu bản nháp trong localStorage trên trình duyệt hiện tại. Đây không phải lưu trên server hay đồng bộ giữa các máy.
+
+Thêm khách → tải JSON → thay `dist/guests.json` → commit/push và chờ Pages deploy → kiểm tra link rồi gửi. Trạng thái từng dòng cho biết ID/tên đã có trong JSON trên web hay chưa. Nhập JSON gộp theo ID; sửa tên giữ nguyên link. Không tạo lại UUID của khách đã gửi thiệp.
+
+Khi chưa có bản nháp, công cụ khởi tạo từ JSON đã deploy. Khi đã có bản nháp, công cụ giữ bản nháp; nhập JSON để cập nhật/gộp khách từ file. Trang và JSON đều công khai. Để ghi trực tiếp từ web và dùng chung nhiều máy, cần backend/API có xác thực; MongoDB có thể thay nguồn dữ liệu sau này nhưng không đặt URI/mật khẩu MongoDB trong frontend.
