@@ -25,6 +25,42 @@ def rewrite(text, base, site_url):
     text = ASSET.sub(lambda m: base + m.group(0), text) if base else text
     return text.replace(SITE_URL, site_url)
 
+def social_metadata(page, canonical, image_url):
+    """Keep one server-rendered preview block before scripts for link crawlers."""
+    values = {}
+    for tag in re.findall(r'<meta\b[^>]*>', page, re.I):
+        attrs = dict((key.lower(), html.unescape(value)) for key, value in re.findall(r'([\w:-]+)="([^"]*)"', tag))
+        key = attrs.get('property', attrs.get('name', ''))
+        if key.startswith(('og:', 'twitter:')) and key not in values:
+            values[key] = attrs.get('content', '')
+    title = values.get('og:title', 'Hồng Sơn ♡ Lan Anh')
+    description = values.get('og:description', 'Trân trọng kính mời tới dự lễ thành hôn của Hồng Sơn & Lan Anh · 22–23.01.2027')
+    tags = [('property', key, value) for key, value in {
+        'og:type': 'website', 'og:site_name': 'Hồng Sơn & Lan Anh',
+        'og:title': title, 'og:description': description, 'og:url': canonical,
+        'og:locale': 'vi_VN', 'og:image': image_url, 'og:image:url': image_url,
+        'og:image:secure_url': image_url, 'og:image:type': 'image/jpeg',
+        'og:image:width': '1200', 'og:image:height': '630',
+        'og:image:alt': 'Thiệp cưới Hồng Sơn & Lan Anh · 22–23.01.2027',
+    }.items()]
+    tags += [('name', key, value) for key, value in {
+        'description': description, 'twitter:card': 'summary_large_image',
+        'twitter:title': title, 'twitter:description': description,
+        'twitter:url': canonical, 'twitter:image': image_url,
+        'twitter:image:alt': 'Thiệp cưới Hồng Sơn & Lan Anh',
+    }.items()]
+    def keep_meta(match):
+        tag = match[0]
+        key = re.search(r'(?:property|name)="([^"]+)"', tag, re.I)
+        if re.search(r'\bcharset\s*=', tag, re.I) or (key and (key[1].startswith(('og:', 'twitter:')) or key[1] == 'description')):
+            return ''
+        return tag
+    page = re.sub(r'<meta\b[^>]*>', keep_meta, page, flags=re.I)
+    page = re.sub(r'<link\b[^>]*rel="canonical"[^>]*>', '', page, flags=re.I)
+    block = '<meta charset="utf-8"/>' + ''.join('<meta ' + kind + '="' + key + '" content="' + html.escape(value, quote=True) + '"/>' for kind, key, value in tags)
+    block += '<link rel="canonical" href="' + html.escape(canonical, quote=True) + '"/>'
+    return re.sub(r'<head\b[^>]*>', lambda match: match[0] + block, page, count=1, flags=re.I)
+
 def guest_pages(output, site_url, base):
     data = output / 'guests.json'
     if not data.exists():
@@ -56,6 +92,7 @@ def guest_pages(output, site_url, base):
         page = re.sub(r'<link rel="canonical" href="[^"]*"/?>', lambda _: '<link rel="canonical" href="' + html.escape(url, quote=True) + '"/>', page)
         target = output / 'invite' / identity / 'index.html'
         target.parent.mkdir(parents=True, exist_ok=True)
+        page = social_metadata(page, url, (site_url or base) + '/og-invitation-v5.jpg')
         target.write_text(page)
     return len(ids)
 
@@ -80,6 +117,13 @@ def build(base, output, site_url=''):
         else:
             shutil.copy2(source, dest)
         count += 1
+    image = output / 'og-cover.jpg'
+    if image.exists():
+        shutil.copy2(image, output / 'og-invitation-v5.jpg')
+    for filename in ('index.html', 'opened.html'):
+        page = output / filename
+        if page.exists():
+            page.write_text(social_metadata(page.read_text(), (site_url or base) + '/', (site_url or base) + '/og-invitation-v5.jpg'))
     personalized = guest_pages(output, site_url, base)
     print(f'Generated {personalized} personalized preview pages')
     (output / '.nojekyll').touch()

@@ -36,8 +36,9 @@ Welcome now opens through the original client-side envelope state, with a 1.2s C
 
 ## Link preview (Facebook / Messenger / Zalo)
 
-Preview tags live in the three HTML files (`og:*`, `twitter:*`); `__SITE_URL__` is filled with the Pages URL at build time. Apps cache previews per URL, and Facebook follows `og:url`. `og:url` is therefore `__SITE_URL__/?v=4`: share `https://sonlhepuit.github.io/my-wedding/?v=4`. If a preview change does not show up, bump `v` in `og:url` (both the `<meta>` tag and the `\"og:url\"` entry in the page data) and share the new link, or use Facebook's Sharing Debugger (Scrape Again).
+`scripts/build-pages.py` emits exactly one server-rendered Open Graph / Twitter block at the start of `<head>`, before scripts. It removes duplicate body preview tags from the original export. `og:url` and canonical use the same clean absolute URL; guest pages keep their individual names and URLs.
 
+The build copies the existing 1200×630 JPEG to `og-invitation-v5.jpg` and uses this stable absolute URL, including image type, dimensions and alt text. No Facebook App ID is needed solely for previews. Meta may cache failed scrapes; use Facebook Sharing Debugger → Scrape Again when diagnosing Messenger. A successful HTTP crawler simulation does not prove Messenger has refreshed its cache.
 
 ## Danh sách khách và link cố định
 
