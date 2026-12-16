@@ -49,5 +49,8 @@ async function init(){let seed=null;try{const response=await fetch('./guests.jso
  else if(seed){state=seed;saveStatus.textContent=state.guests.length?'Đã đọc danh sách từ guests.json':'Sẵn sàng · tự lưu bản nháp trên trình duyệt';}
  base.value=state.invitationUrl;ready=true;$('loading-controls').disabled=false;render();$('add-panel').open=!state.guests.length;
 }
-window.addEventListener('storage',e=>{if(e.key!==STORAGE||!e.newValue||editor.open)return;try{state=normalizeDocument(JSON.parse(e.newValue),state.invitationUrl);base.value=state.invitationUrl;undo=null;render();announce('Danh sách vừa được cập nhật từ tab khác.');}catch{}});init();
+window.addEventListener('storage',e=>{if(!window.WeddingAdmin?.isAuthenticated()||e.key!==STORAGE||!e.newValue||editor.open)return;try{state=normalizeDocument(JSON.parse(e.newValue),state.invitationUrl);base.value=state.invitationUrl;undo=null;render();announce('Danh sách vừa được cập nhật từ tab khác.');}catch{}});
+let started=false;function startManager(){if(started)return;started=true;init();}
+window.addEventListener('wedding-admin-login',startManager);
+if(window.WeddingAdmin?.isAuthenticated())startManager();
 })();

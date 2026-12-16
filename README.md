@@ -55,3 +55,7 @@ Link mới: `/invite/<id>/`. Bước build sinh HTML riêng cho từng ID với 
 Thêm khách → tải JSON → thay `dist/guests.json` → commit/push và chờ Pages deploy → kiểm tra link rồi gửi. Trạng thái từng dòng cho biết ID/tên đã có trong JSON trên web hay chưa. Nhập JSON gộp theo ID; sửa tên giữ nguyên link. Không tạo lại UUID của khách đã gửi thiệp.
 
 Khi chưa có bản nháp, công cụ khởi tạo từ JSON đã deploy. Khi đã có bản nháp, công cụ giữ bản nháp; nhập JSON để cập nhật/gộp khách từ file. Trang và JSON đều công khai. Để ghi trực tiếp từ web và dùng chung nhiều máy, cần backend/API có xác thực; MongoDB có thể thay nguồn dữ liệu sau này nhưng không đặt URI/mật khẩu MongoDB trong frontend.
+
+### Đăng nhập quản lý tạm thời
+
+Trang `guest-links.html` dùng tài khoản `admin` / `lananh`. Phiên chỉ lưu trong tab bằng sessionStorage; đăng xuất không xóa bản nháp khách mời. Đây chỉ là lớp chặn giao diện bằng JavaScript, không bảo vệ file JSON công khai. Khi có API, thay `guest-access.js` bằng xác thực phía server và chuyển dữ liệu khách khỏi file công khai.
