@@ -22,3 +22,9 @@ __pycache__/
 /dist/music/wedding.mp3
 /*.jpg
 /_site/
+
+node_modules/
+.vercel/
+.env
+.env.*
+!.env.example

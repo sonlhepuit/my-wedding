@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "_site",
+  "functions": {"api/invite.js": {"includeFiles": "_site/index.html", "maxDuration": 30}, "api/admin.js": {"maxDuration": 30}},
+  "rewrites": [{"source": "/invite/:id/", "destination": "/api/invite?id=:id"}, {"source": "/invite/:id", "destination": "/api/invite?id=:id"}]
+}

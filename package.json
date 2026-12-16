@@ -1,0 +1,1 @@
+{"name":"my-wedding","version":"1.0.0","private":true,"engines":{"node":"24.x"},"scripts":{"test":"node --test tests/*.test.cjs","build":"python3 scripts/build-vercel.py"},"dependencies":{"mongodb":"^7.0.0"}}
