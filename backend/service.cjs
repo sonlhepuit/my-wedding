@@ -1,6 +1,18 @@
 'use strict';
-const {createHmac,createHash,timingSafeEqual}=require('node:crypto');
+const {createHmac,createHash,timingSafeEqual,randomUUID}=require('node:crypto');
 const {normalizeDocument}=require('../dist/guest-manager.js');
+const {guestName}=require('../dist/invitation-guests.js');
+const ID=/^[\w-]{1,80}$/,SIDES=['Nhà trai','Nhà gái'];
+// Validates guest fields from the manager; optional text fields may be cleared with an empty string.
+function guestFields(body,requireName){
+ if(!body||typeof body!=='object'||Array.isArray(body))throw Error('Dữ liệu khách không hợp lệ.');
+ const fields={};
+ if(requireName||body.name!==undefined){if(typeof body.name!=='string'||!body.name.trim())throw Error('Nhập tên hiển thị trên thiệp.');fields.name=guestName(body.name);}
+ for(const field of ['fullName','group']){if(body[field]===undefined||body[field]===null)continue;if(typeof body[field]!=='string')throw Error('Thông tin khách không hợp lệ.');fields[field]=body[field].trim()?guestName(body[field]):'';}
+ if(body.side!==undefined&&body.side!==null){if(body.side!==''&&!SIDES.includes(body.side))throw Error('Bên khách phải là Nhà trai hoặc Nhà gái.');fields.side=body.side;}
+ if(requireName)for(const field of ['fullName','group','side'])if(!fields[field])delete fields[field];
+ return fields;
+}
 const TTL=8*3600*1000;
 const digest=value=>createHash('sha256').update(String(value)).digest();
 const equal=(a,b)=>timingSafeEqual(digest(a),digest(b));
@@ -13,7 +25,7 @@ function createHandler({env=process.env,repository=require('./store.cjs').reposi
  try{
   if(!env.ADMIN_PASSWORD||!env.SESSION_SECRET||env.SESSION_SECRET.length<32)return reply(503,'Chưa cấu hình ADMIN_PASSWORD hoặc SESSION_SECRET trên Vercel.');
   const origin=siteURL(env),action=req.query?.action;
-  if(!['GET','POST','PUT'].includes(req.method))return reply(405,'Phương thức không được hỗ trợ.');
+  if(!['GET','POST','PATCH','DELETE'].includes(req.method))return reply(405,'Phương thức không được hỗ trợ.');
   if(req.method!=='GET'&&req.headers.origin!==origin)return reply(403,'Nguồn yêu cầu không hợp lệ.');
   const token=(req.headers.cookie||'').match(/(?:^|;\s*)wedding_session=([^;]+)/)?.[1]||'';
   const authenticated=verifySession(token,env.SESSION_SECRET);
@@ -30,19 +42,26 @@ function createHandler({env=process.env,repository=require('./store.cjs').reposi
    setCookie(signSession(env.SESSION_SECRET));return res.status(200).json({authenticated:true});
   }
   if(!authenticated)return reply(401,'Phiên đăng nhập đã hết hạn.');
-  if(action!=='guests')return reply(404,'Không tìm thấy API.');
-  const db=await repository(env);
-  if(req.method==='GET')return res.status(200).json(await db.read(origin));
-  if(req.method!=='PUT')return reply(405,'Phương thức không được hỗ trợ.');
-  let doc;
-  try{
-   if(!body||!Number.isSafeInteger(body.revision)||body.revision<0)throw Error('Thiếu phiên bản danh sách.');
-   if(!Array.isArray(body.guests)||body.guests.some(g=>!g||typeof g.id!=='string'||! /^[\w-]{1,80}$/.test(g.id)||typeof g.name!=='string'||!g.name.trim()))throw Error('Tên hoặc ID khách không hợp lệ.');
-   if(Buffer.byteLength(JSON.stringify(body))>3*1024*1024)return reply(413,'Dữ liệu tối đa 3 MB.');
-   doc=normalizeDocument({...body,invitationUrl:origin+'/'},origin+'/');
-  }catch(error){return reply(400,error.message);}
-  if(!await db.write(doc,body.revision))return reply(409,'Danh sách đã được sửa ở tab khác. Tải lại trang trước khi lưu tiếp; tải JSON để giữ bản đang sửa.');
-  return res.status(200).json({...doc,revision:body.revision+1});
+  const id=req.query?.id;
+  if(action==='guests'&&req.method==='GET'){const db=await repository(env);return res.status(200).json({invitationUrl:origin+'/',guests:await db.list()});}
+  if(action==='import'&&req.method==='POST'){
+   let doc;try{if(body&&Buffer.byteLength(JSON.stringify(body))>3*1024*1024)return reply(413,'Dữ liệu tối đa 3 MB.');doc=normalizeDocument({...body,invitationUrl:origin+'/'},origin+'/');}catch(error){return reply(400,error.message);}
+   const db=await repository(env);return res.status(200).json(await db.importMany(doc.guests));
+  }
+  if(action!=='guest')return reply(404,'Không tìm thấy API.');
+  if(req.method==='POST'){
+   let guest,createdAt;try{guest={...guestFields(body,true),id:body.id===undefined?randomUUID():body.id,sent:body.sent===true};if(typeof guest.id!=='string'||!ID.test(guest.id))throw Error('ID khách không hợp lệ.');createdAt=body.createdAt===undefined?new Date():new Date(body.createdAt);if(Number.isNaN(createdAt.getTime())||createdAt.getTime()>Date.now()+60000)throw Error('Thời gian tạo không hợp lệ.');}catch(error){return reply(400,error.message);}
+   const db=await repository(env),result=await db.create(guest,createdAt);
+   return result.conflict?reply(409,'Tên hoặc ID này đã có trong danh sách.'):res.status(201).json(result);
+  }
+  if(typeof id!=='string'||!ID.test(id))return reply(400,'ID khách không hợp lệ.');
+  if(req.method==='PATCH'){
+   let fields;try{fields=guestFields(body,false);if(body.sent!==undefined){if(typeof body.sent!=='boolean')throw Error('Trạng thái gửi không hợp lệ.');fields.sent=body.sent;}if(!Object.keys(fields).length)throw Error('Không có thông tin cần sửa.');}catch(error){return reply(400,error.message);}
+   const db=await repository(env),result=await db.update(id,fields);
+   return result.missing?reply(404,'Khách này không còn trong danh sách. Tải lại trang.'):result.conflict?reply(409,'Tên này đã có trong danh sách.'):res.status(200).json(result);
+  }
+  if(req.method==='DELETE'){const db=await repository(env),result=await db.remove(id);return result.missing?reply(404,'Khách này không còn trong danh sách. Tải lại trang.'):res.status(200).json(result);}
+  return reply(405,'Phương thức không được hỗ trợ.');
  }catch{return reply(503,'Chưa kết nối được database. Kiểm tra cấu hình và Network Access trên Atlas.');}
 };}
 const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll('\n','&#10;');

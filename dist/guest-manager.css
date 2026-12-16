@@ -73,3 +73,43 @@
  #guest-workspace .base-fields input{flex-basis:auto;width:auto}
  #guest-workspace .base-fields button{width:auto}
 }
+/* Cloud manager: add dialog, side/group filters, sort */
+#guest-workspace .list-toolbar{grid-template-columns:minmax(0,1fr) auto}
+#guest-workspace .add-guest{height:38px;min-height:38px;font-size:12px;padding-inline:16px}
+.filter-bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.select-field{display:flex;align-items:center;gap:6px;margin:0;font-size:11px;color:var(--muted)}
+.filter-bar select,#edit-side{appearance:none;-webkit-appearance:none;height:34px;padding:6px 30px 6px 10px;font-size:12px;cursor:pointer;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235d1b29' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 11px center}
+.filter-bar select{max-width:190px}
+.filter-summary{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.text-button{min-height:28px;padding:2px 4px;border:0;background:transparent;text-decoration:underline;text-underline-offset:3px;font-size:11px}
+.text-button:hover:not(:disabled){background:transparent;color:#773143}
+#guest-workspace .guest-meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-size:10px;margin:0 0 3px}
+.side-tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:9px;font-weight:600;letter-spacing:.02em;background:#efe4d6;color:#7a5a3f}
+.side-tag[data-side=bride]{background:#f6e1e4;color:#8a2e45}
+tr.just-saved td{animation:just-saved 2.4s ease-out}
+@keyframes just-saved{from{background:#f3dfc7}to{background:transparent}}
+#guest-editor{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.editor-fields{border:0;padding:0;margin:0;min-width:0}
+#guest-editor label{margin:14px 0 6px;font-size:12px;font-weight:500;color:var(--ink)}
+#guest-editor h2+.editor-fields>label:first-child{margin-top:0}
+#guest-editor input,#edit-side{width:100%;height:42px;font-size:15px}
+#guest-editor .required{color:var(--wine)}
+#guest-editor .field-hint{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+.field-pair{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+.select-wrap{display:block}
+#edit-error{min-height:18px;margin:12px 0 0;color:#8a2e45}
+#edit-error[data-tone=ok]{color:#5f7350}
+#guest-editor .dialog-actions{flex-wrap:wrap}
+@media(max-width:650px){
+ #guest-workspace .list-toolbar{grid-template-columns:minmax(0,1fr) auto}
+ #guest-workspace .add-guest{height:40px;min-height:40px}
+ .filter-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+ .select-field{flex-direction:column;align-items:stretch;gap:2px;font-size:10px}
+ .filter-bar select{max-width:none;width:100%;height:38px;font-size:16px}
+ .filter-summary{grid-column:1 / -1;margin:0;justify-content:space-between;font-size:10px}
+ #guest-editor{padding:20px}
+ #guest-editor input,#edit-side{font-size:16px}
+ .field-pair{grid-template-columns:1fr;gap:0}
+ #guest-editor .dialog-actions button{flex:1}
+ #guest-editor .dialog-actions [data-close-dialog]{flex:0 0 auto}
+}
