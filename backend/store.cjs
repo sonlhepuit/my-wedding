@@ -1,5 +1,6 @@
 'use strict';
-const seed=require('../dist/guests.json');
+// MongoDB is the source of truth; dist/guests.json is no longer published. Seed only if a local file exists.
+let seed={version:1,guests:[]};try{seed=require('../dist/guests.json');}catch{}
 let clientPromise;
 async function repository(env){
  if(!env.MONGODB_URI)throw Error('Missing database configuration');

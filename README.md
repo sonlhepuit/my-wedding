@@ -59,3 +59,7 @@ Khi chưa có bản nháp, công cụ khởi tạo từ JSON đã deploy. Khi đ
 ### Đăng nhập quản lý tạm thời
 
 Trang `guest-links.html` dùng tài khoản `admin` / `lananh`. Phiên chỉ lưu trong tab bằng sessionStorage; đăng xuất không xóa bản nháp khách mời. Đây chỉ là lớp chặn giao diện bằng JavaScript, không bảo vệ file JSON công khai. Khi có API, thay `guest-access.js` bằng xác thực phía server và chuyển dữ liệu khách khỏi file công khai.
+
+## Guest list (MongoDB + Vercel)
+
+The guest list is stored in MongoDB and managed at https://my-wedding-theta-livid.vercel.app/guest-links.html (Vercel app in `api/`, `backend/`, `scripts/build-vercel.py`; settings in `.env.example`). It is not kept in this public repository: `dist/guests.json` was removed, and a local backup lives in the git-ignored `private/` folder. GitHub Pages publishes no guest names: its `404.html` redirects old `/invite/<uuid>/` links to the same path on Vercel, and `guest-links.html` redirects to the Vercel manager (`CLOUD_URL` in `scripts/build-pages.py`).

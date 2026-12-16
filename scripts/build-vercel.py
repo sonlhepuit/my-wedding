@@ -9,7 +9,7 @@ site=(os.environ.get('SITE_URL') or 'https://'+os.environ.get('VERCEL_PROJECT_PR
 out=ROOT/'_site'
 pages.build('',out,site)
 # Public recipients are rendered one at a time by the API; do not publish the full list here.
-(out/'guests.json').unlink();shutil.rmtree(out/'invite')
+(out/'guests.json').unlink(missing_ok=True);shutil.rmtree(out/'invite',ignore_errors=True)
 shutil.copy2(ROOT/'backend/public/guest-access.js',out/'guest-access.js')
 def replace_once(text,old,new):
     if text.count(old)!=1: raise ValueError('Cloud manager integration no longer matches source: '+old[:70])

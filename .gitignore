@@ -28,3 +28,6 @@ node_modules/
 .env
 .env.*
 !.env.example
+
+# Local-only backups (guest list lives in MongoDB)
+/private/

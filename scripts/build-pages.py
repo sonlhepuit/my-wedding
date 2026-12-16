@@ -97,7 +97,21 @@ def guest_pages(output, site_url, base):
         target.write_text(page)
     return len(ids)
 
-def build(base, output, site_url=''):
+CLOUD_URL = 'https://my-wedding-theta-livid.vercel.app'
+
+def hand_off_to_cloud(output, cloud):
+    """The guest list lives in MongoDB behind the Vercel app, so GitHub Pages publishes no names:
+    old /invite/<uuid>/ links (now 404s) and the manager page redirect to the same paths on Vercel."""
+    redirect = ('<script>(function(){var m=location.pathname.match(/\\/invite\\/([\\w-]{1,80})\\/?$/);'
+                'if(m)location.replace(' + json.dumps(cloud) + '+"/invite/"+m[1]+"/");})();</script>')
+    page = output / '404.html'
+    page.write_text(re.sub(r'<head\b[^>]*>', lambda m: m[0] + redirect, page.read_text(), count=1, flags=re.I))
+    manager = cloud + '/guest-links.html'
+    (output / 'guest-links.html').write_text('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex">'
+        '<meta http-equiv="refresh" content="0;url=' + html.escape(manager, quote=True) + '"><title>Quản lý khách mời</title>'
+        '<p>Trang quản lý khách mời đã chuyển sang <a href="' + html.escape(manager, quote=True) + '">' + html.escape(manager) + '</a>.</p>')
+
+def build(base, output, site_url='', cloud_url=''):
     base = '/' + base.strip('/') if base.strip('/') else ''
     site_url = site_url.rstrip('/')
     output = Path(output).resolve()
@@ -130,6 +144,8 @@ def build(base, output, site_url=''):
     (output / '.nojekyll').touch()
     # Unknown invitation links show the cover without navigating to a template route.
     shutil.copy2(output / 'index.html', output / '404.html')
+    if cloud_url:
+        hand_off_to_cloud(output, cloud_url.rstrip('/'))
     print(f'Packaged {count} files at {output}, base path: {base or "/"}, site URL: {site_url or "(relative)"}')
 
 if __name__ == '__main__':
@@ -137,5 +153,7 @@ if __name__ == '__main__':
     parser.add_argument('--base', default='')
     parser.add_argument('--output', default='_site')
     parser.add_argument('--site-url', default='', help='Absolute site URL for link previews, e.g. https://example.com')
+    parser.add_argument('--cloud-url', default=None, help='Vercel app that holds the guest list (default: CLOUD_URL; pass "" to disable)')
     args = parser.parse_args()
-    build(args.base, args.output, args.site_url)
+    parser_cloud = args.cloud_url if args.cloud_url is not None else CLOUD_URL
+    build(args.base, args.output, args.site_url, parser_cloud)
