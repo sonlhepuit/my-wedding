@@ -57,7 +57,7 @@ def social_metadata(page, canonical, image_url):
         return tag
     page = re.sub(r'<meta\b[^>]*>', keep_meta, page, flags=re.I)
     page = re.sub(r'<link\b[^>]*rel="canonical"[^>]*>', '', page, flags=re.I)
-    block = '<meta charset="utf-8"/>' + ''.join('<meta ' + kind + '="' + key + '" content="' + html.escape(value, quote=True) + '"/>' for kind, key, value in tags)
+    block = '<meta charset="utf-8"/>' + ''.join('<meta ' + kind + '="' + key + '" content="' + html.escape(value, quote=True).replace('\n', '&#10;') + '"/>' for kind, key, value in tags)
     block += '<link rel="canonical" href="' + html.escape(canonical, quote=True) + '"/>'
     return re.sub(r'<head\b[^>]*>', lambda match: match[0] + block, page, count=1, flags=re.I)
 
@@ -81,7 +81,8 @@ def guest_pages(output, site_url, base):
         title = 'Trân trọng kính mời ' + name
         description = 'Tới dự tiệc mừng lễ thành hôn của Hồng Sơn & Lan Anh · 22–23.01.2027'
         page = re.sub(r'<title>.*?</title>', lambda _: '<title>' + html.escape(title) + '</title>', template)
-        values = {'og:title': title, 'twitter:title': title, 'og:description': description, 'twitter:description': description, 'og:url': url}
+        preview_title = 'Trân trọng kính mời:\n' + name
+        values = {'og:title': preview_title, 'twitter:title': preview_title, 'og:description': description, 'twitter:description': description, 'og:url': url}
         def meta(match):
             tag = match.group(0)
             prop = re.search(r'(?:property|name)="([^"]+)"', tag)
