@@ -18,7 +18,7 @@ const fold=value=>value.toLocaleLowerCase('vi').normalize('NFD').replace(/[̀-ͯ
 function selectGuests(guests,query,filter,page,size,options={}){
  const q=fold(query.trim()),{side='all',group='all',sort}=options;
  const match=(value,wanted)=>wanted==='all'||(wanted==='none'?!value:value===wanted);
- let rows=guests.filter(g=>(fold(g.name).includes(q)||(g.fullName&&fold(g.fullName).includes(q)))&&(filter==='sent'?g.sent:filter==='unsent'?!g.sent:true)&&match(g.side,side)&&match(g.group,group));
+ let rows=guests.filter(g=>fold(g.name).includes(q)&&(filter==='sent'?g.sent:filter==='unsent'?!g.sent:true)&&match(g.side,side)&&match(g.group,group));
  if(sort==='newest'||sort==='oldest'){const direction=sort==='newest'?-1:1;rows=rows.map((g,i)=>[g,i]).sort(([a,i],[b,j])=>String(a.createdAt||'').localeCompare(String(b.createdAt||''))*direction||i-j).map(([g])=>g);}
  else if(sort==='name')rows=[...rows].sort((a,b)=>a.name.localeCompare(b.name,'vi'));
  const pages=Math.max(1,Math.ceil(rows.length/size));page=Math.max(1,Math.min(page,pages));return {rows:rows.slice((page-1)*size,page*size),page,pages,total:rows.length};
@@ -63,7 +63,7 @@ function render(){
   if(g.id===highlight)tr.className='just-saved';
   number.textContent=String((page-1)*Number(size.value)+index+1);number.className='guest-index';name.className='guest-name';
   const editName=button(g.name,()=>openEditor(g),'guest-name-button');editName.setAttribute('aria-label','Sửa thông tin '+g.name);name.append(editName);
-  const details=[g.fullName&&key(g.fullName)!==key(g.name)?g.fullName:'',g.group].filter(Boolean);
+  const details=[g.group].filter(Boolean);
   if(details.length||g.side){const meta=document.createElement('small');meta.className='guest-meta';if(g.side){const side=document.createElement('span');side.className='side-tag';side.dataset.side=g.side==='Nhà gái'?'bride':'groom';side.textContent=g.side;meta.append(side);}if(details.length)meta.append(document.createTextNode(details.join(' · ')));name.append(meta);}
   const label=document.createElement('label'),checkbox=document.createElement('input'),sentText=document.createElement('span');checkbox.type='checkbox';checkbox.checked=g.sent;checkbox.setAttribute('aria-label','Đã gửi thiệp cho '+g.name);checkbox.addEventListener('change',()=>toggleSent(g,checkbox.checked));sentText.textContent=g.sent?'Đã gửi':'Chưa gửi';label.className='sent-toggle';label.append(checkbox,sentText);sent.append(label);sent.className='guest-sent';
   actions.className='guest-actions';const copy=button('Sao chép',()=>copyLink(g,copy),'copy-button');copy.setAttribute('aria-label','Sao chép link của '+g.name);
@@ -80,10 +80,10 @@ async function removeGuest(g){try{await persist(()=>api('guest&id='+encodeURICom
 $('undo-delete').addEventListener('click',async()=>{if(!undo)return;const g=undo;try{const {guest}=await persist(()=>api('guest',json('POST',{id:g.id,name:g.name,fullName:g.fullName||'',group:g.group||'',side:g.side||'',sent:g.sent,createdAt:g.createdAt})));undo=null;state.guests.push(guest);flash(guest.id);render();announce('Đã khôi phục '+guest.name+' với link cũ.');}catch(error){announce(error.message);}});
 
 // Add / edit dialog
-const fields={name:$('edit-name'),fullName:$('edit-full-name'),group:$('edit-group'),side:$('edit-side')};
+const fields={name:$('edit-name'),group:$('edit-group'),side:$('edit-side')};
 function openEditor(g=null){
  editing=g?g.id:null;$('editor-title').textContent=g?'Sửa thông tin khách':'Thêm khách mời';$('save-guest').textContent=g?'Lưu thay đổi':'Thêm khách';$('save-next').hidden=Boolean(g);
- fields.name.value=g?.name||'';fields.fullName.value=g?.fullName||'';fields.group.value=g?g.group||'':groupFilter.value!=='all'&&groupFilter.value!=='none'?groupFilter.value:'';fields.side.value=g?g.side||'':SIDES.includes(sideFilter.value)?sideFilter.value:'';
+ fields.name.value=g?.name||'';fields.group.value=g?g.group||'':groupFilter.value!=='all'&&groupFilter.value!=='none'?groupFilter.value:'';fields.side.value=g?g.side||'':SIDES.includes(sideFilter.value)?sideFilter.value:'';
  $('edit-error').textContent='';delete $('edit-error').dataset.tone;$('editor-fields').disabled=false;editor.showModal();fields.name.focus();
 }
 $('add-guest').addEventListener('click',()=>{if(ready)openEditor();});
@@ -92,17 +92,16 @@ editForm.addEventListener('submit',async event=>{
  try{
   if(!fields.name.value.trim())throw Error('Nhập tên hiển thị trên thiệp.');
   const name=guestName(fields.name.value);if(state.guests.some(g=>g.id!==editing&&key(g.name)===key(name)))throw Error('Tên này đã có trong danh sách. Thêm chi tiết để phân biệt, ví dụ “cùng gia đình” hoặc tên cơ quan.');
-  const body={name,fullName:fields.fullName.value.trim()?guestName(fields.fullName.value):'',group:fields.group.value.trim()?guestName(fields.group.value):'',side:fields.side.value};
+  const body={name,group:fields.group.value.trim()?guestName(fields.group.value):'',side:fields.side.value};
   $('editor-fields').disabled=true;$('edit-error').textContent='Đang lưu…';$('edit-error').dataset.tone='ok';
   if(editing){const {guest}=await persist(()=>api('guest&id='+encodeURIComponent(editing),json('PATCH',body)));replaceGuest(guest);flash(guest.id);render();editor.close();announce('Đã lưu thông tin '+guest.name+'. Link giữ nguyên.');return;}
   const {guest}=await persist(()=>api('guest',json('POST',body)));state.guests.push(guest);flash(guest.id);undo=null;page=1;search.value='';
   if(sort.value!=='newest')sort.value='newest';render();announce('Đã thêm '+guest.name+'.');
-  if(keepOpen){fields.name.value='';fields.fullName.value='';$('edit-error').textContent='Đã thêm '+guest.name+'. Nhập khách tiếp theo.';$('edit-error').dataset.tone='ok';$('editor-fields').disabled=false;fields.name.focus();}else editor.close();
+  if(keepOpen){fields.name.value='';$('edit-error').textContent='Đã thêm '+guest.name+'. Nhập khách tiếp theo.';$('edit-error').dataset.tone='ok';$('editor-fields').disabled=false;fields.name.focus();}else editor.close();
  }catch(error){$('edit-error').textContent=error.message;delete $('edit-error').dataset.tone;$('editor-fields').disabled=false;}
 });
 editor.addEventListener('close',()=>{editing=null;});
 for(const b of document.querySelectorAll('[data-close-dialog]'))b.addEventListener('click',()=>b.closest('dialog').close());
-$('open-manager-help').addEventListener('click',()=>$('manager-help-dialog').showModal());
 
 // Filters, sort and paging
 for(const el of [filter,sideFilter,groupFilter,sort,size])el.addEventListener('change',()=>{page=1;render();});
@@ -113,7 +112,7 @@ $('page-prev').addEventListener('click',()=>{page--;render();});$('page-next').a
 // Backup and import
 function download(content,type,filename){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
 $('export-json').addEventListener('click',()=>download(serializeState(state),'application/json;charset=utf-8','guests.json'));
-$('export-csv').addEventListener('click',()=>{const ordered=selectGuests(state.guests,'','all',1,LIMIT,{sort:'oldest'}).rows;const rows=[['Tên trên thiệp','Họ và tên','Nhóm','Bên','Đã gửi','Link thiệp'],...ordered.map(g=>[g.name,g.fullName||'',g.group||'',g.side||'',g.sent?'Có':'Chưa',guestURL(state.invitationUrl,g.id)])];download('﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8','danh-sach-khach-moi.csv');});
+$('export-csv').addEventListener('click',()=>{const ordered=selectGuests(state.guests,'','all',1,LIMIT,{sort:'oldest'}).rows;const rows=[['Tên trên thiệp','Nhóm','Bên','Đã gửi','Link thiệp'],...ordered.map(g=>[g.name,g.group||'',g.side||'',g.sent?'Có':'Chưa',guestURL(state.invitationUrl,g.id)])];download('﻿'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'),'text/csv;charset=utf-8','danh-sach-khach-moi.csv');});
 $('import-json').addEventListener('click',()=>$('json-file').click());
 $('json-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>3*1024*1024)throw Error('File JSON tối đa 3 MB.');const doc=normalizeDocument(JSON.parse((await file.text()).replace(/^﻿/,'')),state.invitationUrl);const result=await persist(()=>api('import',json('POST',doc)));undo=null;await load();announce(`Đã nhập ${file.name}: thêm ${result.added}, cập nhật ${result.updated}, bỏ qua ${result.skipped} tên trùng.`);}catch(error){announce('Không nhập được JSON: '+error.message);}finally{e.target.value='';}});
 

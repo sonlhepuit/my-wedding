@@ -113,3 +113,16 @@ tr.just-saved td{animation:just-saved 2.4s ease-out}
  #guest-editor .dialog-actions button{flex:1}
  #guest-editor .dialog-actions [data-close-dialog]{flex:0 0 auto}
 }
+/* Account menu */
+.account-menu{position:relative}
+#guest-workspace .manager-account .account-button{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--wine)}
+#guest-workspace .manager-account .account-button[aria-expanded=true]{background:#eee3d6;border-color:#b99c83}
+.account-panel{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:250px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 40px #30121f2e;padding:14px}
+.account-info{display:flex;align-items:center;gap:10px}
+.account-avatar{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--wine);color:#fff8e9}
+.account-info strong{display:block;font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.account-info small{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.account-session{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.account-session:empty{display:none}
+#guest-workspace .manager-account .account-logout{width:100%;margin-top:12px;min-height:36px;font-size:12px}
+@media(max-width:650px){#guest-workspace .manager-account .account-button{width:36px;height:36px;min-height:36px}.account-panel{width:min(250px,calc(100vw - 24px))}}

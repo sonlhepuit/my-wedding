@@ -18,6 +18,8 @@ const digest=value=>createHash('sha256').update(String(value)).digest();
 const equal=(a,b)=>timingSafeEqual(digest(a),digest(b));
 function signSession(secret,now=Date.now()){const payload=Buffer.from(JSON.stringify({exp:now+TTL})).toString('base64url');return payload+'.'+createHmac('sha256',secret).update(payload).digest('base64url');}
 function verifySession(token,secret,now=Date.now()){try{const [payload,signature,...rest]=token.split('.');if(rest.length||!signature||!equal(signature,createHmac('sha256',secret).update(payload).digest('base64url')))return false;const data=JSON.parse(Buffer.from(payload,'base64url').toString());return Number.isFinite(data.exp)&&data.exp>now&&data.exp<=now+TTL;}catch{return false;}}
+// Expiry of a verified session token, shown in the manager's account menu.
+function sessionExpiry(token){try{return new Date(JSON.parse(Buffer.from(token.split('.')[0],'base64url').toString()).exp).toISOString();}catch{return null;}}
 function siteURL(env){return new URL(env.SITE_URL||'https://'+env.VERCEL_PROJECT_PRODUCTION_URL).origin;}
 function createHandler({env=process.env,repository=require('./store.cjs').repository}={}){return async(req,res)=>{
  res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');
@@ -30,7 +32,8 @@ function createHandler({env=process.env,repository=require('./store.cjs').reposi
   const token=(req.headers.cookie||'').match(/(?:^|;\s*)wedding_session=([^;]+)/)?.[1]||'';
   const authenticated=verifySession(token,env.SESSION_SECRET);
   const setCookie=value=>res.setHeader('Set-Cookie',`wedding_session=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${value?TTL/1000:0}${origin.startsWith('https:')?'; Secure':''}`);
-  if(action==='session'&&req.method==='GET')return authenticated?res.status(200).json({authenticated:true}):reply(401,'Vui lòng đăng nhập.');
+  const account=expiry=>({authenticated:true,username:env.ADMIN_USERNAME||'admin',expiresAt:expiry});
+  if(action==='session'&&req.method==='GET')return authenticated?res.status(200).json(account(sessionExpiry(token))):reply(401,'Vui lòng đăng nhập.');
   if(action==='logout'&&req.method==='POST'){setCookie('');return res.status(200).json({ok:true});}
   let body=req.body;
   if(typeof body==='string'){if(Buffer.byteLength(body)>3*1024*1024)return reply(413,'Dữ liệu tối đa 3 MB.');try{body=JSON.parse(body);}catch{return reply(400,'JSON không hợp lệ.');}}
@@ -39,7 +42,7 @@ function createHandler({env=process.env,repository=require('./store.cjs').reposi
    const db=await repository(env),ip=String(req.headers['x-forwarded-for']||req.socket?.remoteAddress||'unknown').split(',')[0].trim();
    if(!await db.allowLogin(createHmac('sha256',env.SESSION_SECRET).update(ip).digest('hex')))return reply(429,'Quá nhiều lần đăng nhập. Thử lại sau 15 phút.');
    if(!equal(body.username.trim(),env.ADMIN_USERNAME||'admin')||!equal(body.password,env.ADMIN_PASSWORD))return reply(401,'Tài khoản hoặc mật khẩu chưa đúng.');
-   setCookie(signSession(env.SESSION_SECRET));return res.status(200).json({authenticated:true});
+   const session=signSession(env.SESSION_SECRET);setCookie(session);return res.status(200).json(account(sessionExpiry(session)));
   }
   if(!authenticated)return reply(401,'Phiên đăng nhập đã hết hạn.');
   const id=req.query?.id;
