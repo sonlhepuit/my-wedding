@@ -35,7 +35,9 @@ const api=(action,options)=>window.WeddingAdmin.request(action,options);
 const json=(method,body)=>({method,body:JSON.stringify(body)});
 window.weddingCloudUnsaved=()=>pending>0;
 window.addEventListener('beforeunload',event=>{if(pending){event.preventDefault();event.returnValue='';}});
-function setSaving(text,mode){saveStatus.textContent=text;saveStatus.dataset.state=mode;}
+function setSaving(text,mode){$('save-status-text').textContent=text;saveStatus.title=text;saveStatus.dataset.state=mode;}
+window.addEventListener('offline',()=>setSaving('Mất kết nối mạng','error'));
+window.addEventListener('online',()=>{if(ready)setSaving('Đã kết nối','saved');});
 async function persist(work){pending++;setSaving('Đang lưu…','saving');try{const result=await work();setSaving('Đã lưu','saved');return result;}catch(error){setSaving('Chưa lưu được','error');throw error;}finally{pending--;}}
 const flash=id=>{highlight=id;setTimeout(()=>{if(highlight===id)highlight=null;},2500);};
 const replaceGuest=guest=>{state.guests=state.guests.map(g=>g.id===guest.id?guest:g);};
@@ -76,7 +78,12 @@ function render(){
 }
 async function toggleSent(g,sent){const before=g.sent;replaceGuest({...g,sent});render();try{const {guest}=await persist(()=>api('guest&id='+encodeURIComponent(g.id),json('PATCH',{sent})));replaceGuest(guest);render();announce((sent?'Đã đánh dấu gửi thiệp cho ':'Đã bỏ đánh dấu gửi cho ')+g.name+'.');}catch(error){replaceGuest({...g,sent:before});render();announce(error.message);}}
 async function copyLink(g,b){const url=guestURL(state.invitationUrl,g.id);try{await navigator.clipboard.writeText(url);b.textContent='Đã chép';announce('Đã sao chép link của '+g.name);setTimeout(()=>{if(b.isConnected)b.textContent='Sao chép';},1500);}catch{$('copy-url').value=url;$('copy-dialog').showModal();$('copy-url').select();}}
-async function removeGuest(g){try{await persist(()=>api('guest&id='+encodeURIComponent(g.id),{method:'DELETE'}));state.guests=state.guests.filter(x=>x.id!==g.id);undo={...g};render();announce('Đã xóa '+g.name+'. Có thể hoàn tác.');}catch(error){announce(error.message);}}
+// Deleting asks first; the confirmed guest can still be restored with undo.
+let removing=null;
+function removeGuest(g){removing=g;$('confirm-name').textContent=g.name;$('confirm-delete').showModal();$('confirm-cancel').focus();}
+$('confirm-delete').addEventListener('close',()=>{removing=null;});
+$('confirm-remove').addEventListener('click',()=>{const g=removing;$('confirm-delete').close();if(g)deleteGuest(g);});
+async function deleteGuest(g){try{await persist(()=>api('guest&id='+encodeURIComponent(g.id),{method:'DELETE'}));state.guests=state.guests.filter(x=>x.id!==g.id);undo={...g};render();announce('Đã xóa '+g.name+'. Có thể hoàn tác.');}catch(error){announce(error.message);}}
 $('undo-delete').addEventListener('click',async()=>{if(!undo)return;const g=undo;try{const {guest}=await persist(()=>api('guest',json('POST',{id:g.id,name:g.name,fullName:g.fullName||'',group:g.group||'',side:g.side||'',sent:g.sent,createdAt:g.createdAt})));undo=null;state.guests.push(guest);flash(guest.id);render();announce('Đã khôi phục '+guest.name+' với link cũ.');}catch(error){announce(error.message);}});
 
 // Add / edit dialog

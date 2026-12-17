@@ -126,3 +126,16 @@ tr.just-saved td{animation:just-saved 2.4s ease-out}
 .account-session:empty{display:none}
 #guest-workspace .manager-account .account-logout{width:100%;margin-top:12px;min-height:36px;font-size:12px}
 @media(max-width:650px){#guest-workspace .manager-account .account-button{width:36px;height:36px;min-height:36px}.account-panel{width:min(250px,calc(100vw - 24px))}}
+/* Connection dot replaces the status text (text stays for screen readers and as a tooltip) */
+#guest-workspace .manager-account .save-status{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;margin:0;border:0;background:transparent;max-width:none}
+.status-dot{width:10px;height:10px;border-radius:50%;background:#b9ada0;box-shadow:0 0 0 3px #b9ada033;transition:background .2s,box-shadow .2s}
+.save-status[data-state=saved] .status-dot{background:#2f9e5b;box-shadow:0 0 0 3px #2f9e5b2e}
+.save-status[data-state=saving] .status-dot{background:#d49a2a;box-shadow:0 0 0 3px #d49a2a33;animation:status-pulse 1s ease-in-out infinite}
+.save-status[data-state=error] .status-dot{background:#c2413a;box-shadow:0 0 0 3px #c2413a33}
+@keyframes status-pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.save-status[data-state=saving] .status-dot{animation:none}}
+/* Delete confirmation */
+#confirm-delete p{font-size:13px;color:var(--ink);line-height:1.6;margin:0}
+#confirm-delete strong{font-weight:600;color:var(--wine)}
+button.danger{background:#9a3434;border-color:#9a3434;color:#fff8f3}
+button.danger:hover:not(:disabled){background:#b23e3b;border-color:#b23e3b;color:#fff}
