@@ -84,7 +84,7 @@ function makeRepository(guests,attempts){
    if(updates.length)try{await guests.bulkWrite(updates,{ordered:false});}catch(error){if(!onlyDuplicates(error))throw error;const failed=error.writeErrors?.length||1;updated-=failed;skipped+=failed;}
    return {added,updated:Math.max(0,updated),skipped};
   },
-  async recipient(id){const doc=await guests.findOne({_id:id},{projection:{name:1}});return doc?doc.name:null;},
+  async recipient(id){const doc=await guests.findOne({_id:id},{projection:{name:1,side:1}});return doc?{name:doc.name,side:doc.side}:null;},
   async allowLogin(ip){const window=Math.floor(Date.now()/900000),row=await attempts.findOneAndUpdate({_id:ip+':'+window},{$inc:{count:1},$setOnInsert:{expiresAt:new Date((window+2)*900000)}},{upsert:true,returnDocument:'after'});await attempts.createIndex({expiresAt:1},{expireAfterSeconds:0});return row.count<=10;}
  };
 }

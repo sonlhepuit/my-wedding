@@ -1,0 +1,7 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {preferredHome}=require('../dist/invitation-guests.js');
+const {renderInvite}=require('../backend/service.cjs');
+const {makeRepository}=require('../backend/store.cjs');
+test('guest side determines the initial home, missing or invalid side keeps groom default',()=>{assert.equal(preferredHome('Nhà gái'),'bride');assert.equal(preferredHome('Nhà trai'),'groom');for(const side of [undefined,null,'','other','<script>'])assert.equal(preferredHome(side),'groom');});
+test('personalized invitation embeds only normalized side without changing its name or link',()=>{const template='<html><head><title>Thiệp</title></head><body></body></html>';const bride=renderInvite(template,'Chị An','https://wedding.example/invite/fixed/','Nhà gái');assert.match(bride,/<meta name="wedding-side" content="Nhà gái">/);assert.match(bride,/wedding-recipient" content="Chị An"/);const invalid=renderInvite(template,'Anh Bình','https://wedding.example/invite/fixed/','<script>');assert.ok(!invalid.includes('content="<script>"'));assert.match(invalid,/wedding-side" content="Nhà trai"/);});
+test('public recipient query projects only name and side, never the full guest record',async()=>{let projection;const repo=makeRepository({findOne:async(query,options)=>{projection=options.projection;assert.equal(query._id,'fixed');return {name:'Chị An',side:'Nhà gái'};}},{});assert.deepEqual(await repo.recipient('fixed'),{name:'Chị An',side:'Nhà gái'});assert.deepEqual(projection,{name:1,side:1});});

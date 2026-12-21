@@ -74,7 +74,7 @@
    const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;startX=null;
    if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)select(dx<0?1:0,false);
   },{passive:true});
-  select(0,false);
+  select(window.WeddingGuestHome==='bride'?1:0,false);
  };
 
  // Only touch an opened dialog: by then React has hydrated the server-rendered markup.

@@ -1,0 +1,13 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+function harness(){
+ const elements=new Map();const element=id=>{if(!elements.has(id))elements.set(id,{hidden:id!=='auth-loading',inert:false,disabled:true,textContent:'',value:'',attributes:{},listeners:{},setAttribute(k,v){this.attributes[k]=v;},addEventListener(k,f){this.listeners[k]=f;},focus(){},contains(){return false;}});return elements.get(id);};
+ const window=new EventTarget(),document={getElementById:element,addEventListener(){}};let resolve,reject;
+ const pending=new Promise((yes,no)=>{resolve=yes;reject=no;});
+ vm.runInNewContext(fs.readFileSync('backend/public/guest-access.js','utf8'),{window,document,fetch:()=>pending,Event,CustomEvent,AbortController,setTimeout,clearTimeout,location:{reload(){}},alert(){},Date});
+ return {element,window,resolve:status=>resolve({ok:status===200,status,json:async()=>status===200?{username:'admin'}:{error:'Vui lòng đăng nhập.'}}),reject};
+}
+const settle=()=>new Promise(resolve=>setImmediate(resolve));
+test('pending session check never displays login or protected workspace',async()=>{const h=harness();assert.equal(h.element('login-screen').hidden,true);assert.equal(h.element('guest-workspace').hidden,true);assert.equal(h.element('auth-loading').hidden,false);h.resolve(401);await settle();});
+test('valid session keeps loading until guest manager is ready, then opens workspace directly',async()=>{const h=harness();h.resolve(200);await settle();assert.equal(h.element('login-screen').hidden,true);assert.equal(h.element('guest-workspace').hidden,true);h.window.dispatchEvent(new CustomEvent('wedding-admin-ready',{detail:{ok:true}}));assert.equal(h.element('auth-loading').hidden,true);assert.equal(h.element('guest-workspace').hidden,false);assert.equal(h.element('login-screen').hidden,true);});
+test('expired session shows login without an expired-session warning on first visit',async()=>{const h=harness();h.resolve(401);await settle();assert.equal(h.element('login-screen').hidden,false);assert.equal(h.element('auth-loading').hidden,true);assert.equal(h.element('login-error').textContent,'');assert.equal(h.element('admin-login-fields').disabled,false);});
+test('connection failures show retry instead of pretending the session is signed out',async()=>{const h=harness();h.reject(Error('offline'));await settle();assert.equal(h.element('login-screen').hidden,true);assert.equal(h.element('auth-loading').hidden,false);assert.equal(h.element('auth-retry').hidden,false);assert.ok(h.element('auth-loading-message').textContent.length>0);});

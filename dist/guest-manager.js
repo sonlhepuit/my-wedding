@@ -138,7 +138,7 @@ $('import-json').addEventListener('click',()=>$('json-file').click());
 $('json-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>3*1024*1024)throw Error('File JSON tối đa 3 MB.');const doc=normalizeDocument(JSON.parse((await file.text()).replace(/^﻿/,'')),state.invitationUrl);const result=await persist(()=>api('import',json('POST',doc)));undo=null;await load();announce(`Đã nhập ${file.name}: thêm ${result.added}, cập nhật ${result.updated}, bỏ qua ${result.skipped} tên trùng.`);}catch(error){announce('Không nhập được JSON: '+error.message);}finally{e.target.value='';}});
 
 async function load(){const doc=await api('guests');state={version:1,invitationUrl:doc.invitationUrl||location.origin+'/',guests:doc.guests};render();}
-async function init(){ready=false;$('loading-controls').disabled=true;try{await load();ready=true;$('loading-controls').disabled=false;setSaving('Đã kết nối','saved');render();}catch(error){setSaving('Chưa đọc được danh sách','error');announce(error.message);}}
+async function init(){ready=false;$('loading-controls').disabled=true;try{await load();ready=true;$('loading-controls').disabled=false;setSaving('Đã kết nối','saved');render();window.dispatchEvent(new CustomEvent('wedding-admin-ready',{detail:{ok:true}}));}catch(error){setSaving('Chưa đọc được danh sách','error');announce(error.message);window.dispatchEvent(new CustomEvent('wedding-admin-ready',{detail:{ok:false,message:error.message}}));}}
 window.addEventListener('wedding-admin-login',init);
 if(window.WeddingAdmin?.isAuthenticated())init();
 })();

@@ -16,7 +16,7 @@ const form=document.getElementById('admin-login'),gate=document.getElementById('
 if(!form||!gate||!workspace)return;
 const username=document.getElementById('admin-username'),password=document.getElementById('admin-password'),error=document.getElementById('login-error');
 function showWorkspace(){
- const unlocked=session.isAuthenticated();gate.hidden=unlocked;gate.inert=unlocked;workspace.hidden=!unlocked;workspace.inert=!unlocked;
+ const unlocked=session.isAuthenticated();gate.hidden=unlocked;gate.inert=unlocked;workspace.hidden=!unlocked;workspace.inert=!unlocked;const loading=document.getElementById('auth-loading');if(loading)loading.hidden=true;
  if(unlocked)window.dispatchEvent(new Event('wedding-admin-login'));
 }
 form.addEventListener('submit',event=>{
