@@ -12,7 +12,7 @@ function inRange(now,range){
  const date=vnDate(now);
  return date>=range[0]&&date<=range[1];
 }
-function fireworkProfile(width){return width<600?{radius:180,shells:3,particles:112,limit:720,interval:1500}:{radius:Math.min(380,width*.3),shells:5,particles:170,limit:1600,interval:1250};}
+function fireworkProfile(width,{lowPower=false}={}){const profile=width<600?{radius:180,shells:3,particles:112,limit:720,interval:1500}:{radius:Math.min(380,width*.3),shells:5,particles:170,limit:1600,interval:1250};return lowPower?{...profile,shells:2,particles:64,limit:360,interval:2100,fps:30}:{...profile,fps:60};}
 if(typeof module==='object'&&module.exports){module.exports={isWeddingDay,inRange,fireworkProfile};return;}
 const isActiveDay=()=>{const now=new Date();return isWeddingDay(now)||inRange(now,testRange);};
 const boot=()=>{
@@ -23,8 +23,9 @@ const boot=()=>{
  const remount=()=>{if(!canvas.isConnected)document.body.append(canvas);if(!button.isConnected)document.body.append(button);};new MutationObserver(remount).observe(document.body,{childList:true});
  const motion=matchMedia('(prefers-reduced-motion: reduce)');let enabled=false,manual=null,previewUntil=0,frame=0,last=0,next=0,width=0,height=0,particles=[],rockets=[];
  const palettes=[['#ffd36c','#fff5c5','#e89539'],['#f99fbb','#fff1e3','#e35b82'],['#ffd978','#fff7dc','#ecb347'],['#c76485','#ffc7d8','#ffe5a7']];
- const sprites=new Map();let volley=0,queue=[],flashes=[],profile=fireworkProfile(innerWidth);
- const resize=()=>{width=innerWidth;height=innerHeight;profile=fireworkProfile(width);const ratio=Math.min(devicePixelRatio||1,1.5);canvas.width=width*ratio;canvas.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);};
+ const lowPower=Boolean(navigator.connection?.saveData||(navigator.deviceMemory&&navigator.deviceMemory<=4)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4));
+ const sprites=new Map();let volley=0,queue=[],flashes=[],profile=fireworkProfile(innerWidth,{lowPower});
+ const resize=()=>{width=innerWidth;height=innerHeight;profile=fireworkProfile(width,{lowPower});const ratio=Math.min(devicePixelRatio||1,lowPower?1:1.5);canvas.width=width*ratio;canvas.height=height*ratio;ctx.setTransform(ratio,0,0,ratio,0,0);};
  function glow(color){
   if(sprites.has(color))return sprites.get(color);
   const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');
@@ -57,6 +58,7 @@ const boot=()=>{
  }
  function draw(time){
   frame=0;if(!enabled||document.hidden)return;
+  if(time-last<1000/profile.fps-1){frame=requestAnimationFrame(draw);return;}
   const dt=Math.min((time-last)/1000||.016,.045);last=time;ctx.clearRect(0,0,width,height);
   if(time>next){salvo(time);next=time+profile.interval;}
   while(queue.length&&queue[0].at<=time){const q=queue.shift();rockets.push({...q,y:height+12,startX:width*.5,age:0,trail:[]});}

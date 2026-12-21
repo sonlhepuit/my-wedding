@@ -5,7 +5,7 @@
  const boot=()=>{
   if(window.weddingMusicPlayer)return;
   const audio=document.getElementById('wedding-background-audio')||new Audio();
-  audio.id='wedding-background-audio';audio.hidden=true;audio.loop=false;audio.autoplay=false;audio.removeAttribute('autoplay');audio.preload='auto';audio.volume=.65;
+  audio.id='wedding-background-audio';audio.hidden=true;audio.loop=false;audio.autoplay=false;audio.removeAttribute('autoplay');audio.preload='none';audio.volume=.65;
   // Paths are rewritten for the GitHub Pages sub-path at build time, like the <audio> src.
   let track=0;const trackURL=i=>TRACKS[i].src;
   if(!audio.getAttribute('src'))audio.src=trackURL(0);
@@ -33,7 +33,7 @@
   const onGesture=e=>{if(opened&&!button.contains(e.target))resume();};
   document.addEventListener('pointerdown',onGesture,{passive:true});document.addEventListener('touchend',onGesture,{passive:true});document.addEventListener('click',onGesture);document.addEventListener('keydown',onGesture);
   window.addEventListener('pageshow',resume);
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();});
+  let pausedForVisibility=false;document.addEventListener('visibilitychange',()=>{if(document.hidden){pausedForVisibility=!audio.paused;if(pausedForVisibility)audio.pause();}else if(pausedForVisibility){pausedForVisibility=false;resume();}});
   mount();label();resume();
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

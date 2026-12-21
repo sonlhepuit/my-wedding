@@ -139,3 +139,5 @@ tr.just-saved td{animation:just-saved 2.4s ease-out}
 #confirm-delete strong{font-weight:600;color:var(--wine)}
 button.danger{background:#9a3434;border-color:#9a3434;color:#fff8f3}
 button.danger:hover:not(:disabled){background:#b23e3b;border-color:#b23e3b;color:#fff}
+
+#message-dialog{width:min(640px,calc(100vw - 24px));max-height:90dvh;overflow:auto}#message-content{height:300px;min-height:180px;max-height:48dvh;resize:vertical;font-size:14px;line-height:1.65}#message-dialog .dialog-actions{flex-wrap:wrap}#message-status{min-height:18px}#message-dialog .dialog-actions button{min-height:40px}@media(max-width:650px){#message-dialog{padding:20px}#message-content{font-size:16px}#message-dialog .dialog-actions{display:grid;grid-template-columns:1fr 1fr}#message-dialog .dialog-actions .primary{grid-column:1/-1}.file-actions #group-messages{font-size:10px}}

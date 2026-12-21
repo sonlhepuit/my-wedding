@@ -43,3 +43,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  button[aria-label^="Go to photo"]{position:relative;min-width:40px;min-height:44px;width:40px!important;height:44px!important;background:transparent!important;border-radius:0!important;flex-shrink:0}
  button[aria-label^="Go to photo"]::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:#511419;left:50%;top:50%;transform:translate(-50%,-50%)}
 }
+
+/* Avoid animation work for content outside the viewport or a hidden tab. */
+.wedding-motion-paused,.wedding-motion-paused *,.wedding-motion-hidden *{animation-play-state:paused!important}.wedding-reduced-motion *{scroll-behavior:auto!important}.wedding-reduced-motion :is(.wm-house-art,.wm-car,.cover-floral,.wedding-date-heart){animation:none!important}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}

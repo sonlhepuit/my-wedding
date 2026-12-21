@@ -4,7 +4,7 @@ import argparse, html, json, re, shutil, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:guest-access|guest-manager|invitation-guests|local-runtime|music-player|cover-open|contact-buttons|gift-tabs|rsvp-message|extra-florals|timeline-icons|celebration|cover-design|mobile|wedding-calendar|wedding-map)\.(?:js|css)|wedding-route\.json|opened\.html|favicon\.ico|(?:apple-touch-icon|icon)(?:-\d+)?-v2\.png)''')
+ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:invitation-messages|smartphone-runtime|guest-access|guest-manager|invitation-guests|local-runtime|music-player|cover-open|contact-buttons|gift-tabs|rsvp-message|extra-florals|timeline-icons|celebration|cover-design|mobile|wedding-calendar|wedding-map)\.(?:js|css)|wedding-route\.json|opened\.html|favicon\.ico|(?:apple-touch-icon|icon)(?:-\d+)?-v2\.png)''')
 # Link-preview tags (og:url, og:image, canonical) need absolute URLs; pages hold this placeholder.
 SITE_URL = '__SITE_URL__'
 
@@ -111,6 +111,21 @@ def hand_off_to_cloud(output, cloud):
         '<meta http-equiv="refresh" content="0;url=' + html.escape(manager, quote=True) + '"><title>Quản lý khách mời</title>'
         '<p>Trang quản lý khách mời đã chuyển sang <a href="' + html.escape(manager, quote=True) + '">' + html.escape(manager) + '</a>.</p>')
 
+def mobile_media(page):
+    """Set native loading hints before browsers discover offscreen images."""
+    count = 0
+    def image(match):
+        nonlocal count
+        count += 1
+        tag = match.group(0)
+        if not re.search(r'\bdecoding=', tag):
+            tag = tag.replace('<img', '<img decoding="async"', 1)
+        if count > 4 and not re.search(r'\bloading=', tag):
+            tag = tag.replace('<img', '<img loading="lazy"', 1)
+        return tag
+    page = re.sub(r'<img\b[^>]*>', image, page)
+    return re.sub(r'<audio\b[^>]*>', lambda m: re.sub(r'preload="[^"]*"', 'preload="none"', m[0]), page)
+
 def build(base, output, site_url='', cloud_url=''):
     base = '/' + base.strip('/') if base.strip('/') else ''
     site_url = site_url.rstrip('/')
@@ -128,7 +143,8 @@ def build(base, output, site_url='', cloud_url=''):
         dest = output / public_asset_path(source.relative_to(ROOT / 'dist').as_posix())
         dest.parent.mkdir(parents=True, exist_ok=True)
         if source.suffix in ('.html', '.js', '.css', '.json', '.svg'):
-            dest.write_text(rewrite(source.read_text(), base, site_url))
+            content = rewrite(source.read_text(), base, site_url)
+            dest.write_text(mobile_media(content) if source.suffix == '.html' else content)
         else:
             shutil.copy2(source, dest)
         count += 1

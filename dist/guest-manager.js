@@ -68,7 +68,7 @@ function render(){
   const details=[g.group].filter(Boolean);
   if(details.length||g.side){const meta=document.createElement('small');meta.className='guest-meta';if(g.side){const side=document.createElement('span');side.className='side-tag';side.dataset.side=g.side==='Nhà gái'?'bride':'groom';side.textContent=g.side;meta.append(side);}if(details.length)meta.append(document.createTextNode(details.join(' · ')));name.append(meta);}
   const label=document.createElement('label'),checkbox=document.createElement('input'),sentText=document.createElement('span');checkbox.type='checkbox';checkbox.checked=g.sent;checkbox.setAttribute('aria-label','Đã gửi thiệp cho '+g.name);checkbox.addEventListener('change',()=>toggleSent(g,checkbox.checked));sentText.textContent=g.sent?'Đã gửi':'Chưa gửi';label.className='sent-toggle';label.append(checkbox,sentText);sent.append(label);sent.className='guest-sent';
-  actions.className='guest-actions';const copy=button('Sao chép',()=>copyLink(g,copy),'copy-button');copy.setAttribute('aria-label','Sao chép link của '+g.name);
+  actions.className='guest-actions';const copy=button('Lời mời',()=>openMessage(g),'copy-button');copy.setAttribute('aria-label','Lời mời của '+g.name);
   const preview=document.createElement('a');preview.href=guestURL(state.invitationUrl,g.id);preview.target='_blank';preview.rel='noopener';preview.textContent='↗';preview.className='preview-button';preview.setAttribute('aria-label','Xem thiệp của '+g.name);
   const remove=button('×',()=>removeGuest(g),'remove-button');remove.setAttribute('aria-label','Xóa '+g.name);actions.append(copy,preview,remove);
   tr.append(number,name,sent,actions);tbody.append(tr);
@@ -77,7 +77,21 @@ function render(){
  $('export-json').disabled=!ready;$('export-csv').disabled=!state.guests.length;$('undo-delete').hidden=!undo;
 }
 async function toggleSent(g,sent){const before=g.sent;replaceGuest({...g,sent});render();try{const {guest}=await persist(()=>api('guest&id='+encodeURIComponent(g.id),json('PATCH',{sent})));replaceGuest(guest);render();announce((sent?'Đã đánh dấu gửi thiệp cho ':'Đã bỏ đánh dấu gửi cho ')+g.name+'.');}catch(error){replaceGuest({...g,sent:before});render();announce(error.message);}}
-async function copyLink(g,b){const url=guestURL(state.invitationUrl,g.id);try{await navigator.clipboard.writeText(url);b.textContent='Đã chép';announce('Đã sao chép link của '+g.name);setTimeout(()=>{if(b.isConnected)b.textContent='Sao chép';},1500);}catch{$('copy-url').value=url;$('copy-dialog').showModal();$('copy-url').select();}}
+async function copyLink(g,b){const originalLabel=b.textContent;const url=guestURL(state.invitationUrl,g.id);try{await navigator.clipboard.writeText(url);b.textContent='Đã chép';announce('Đã sao chép link của '+g.name);setTimeout(()=>{if(b.isConnected)b.textContent=originalLabel;},1500);}catch{$('copy-url').value=url;$('copy-dialog').showModal();$('copy-url').select();}}
+// Copy drafts only; sending and marking as sent remain explicit actions.
+let messageGuests=[];
+function openMessage(guest){
+ messageGuests=guest?[guest]:selectGuests(state.guests,search.value,filter.value,1,LIMIT,{side:sideFilter.value,group:groupFilter.value,sort:sort.value}).rows;
+ if(!messageGuests.length){announce('Không có khách phù hợp để tạo lời mời.');return;}
+ $('message-title').textContent=guest?'Lời mời gửi khách':'Lời mời theo bộ lọc';
+ $('message-description').textContent=guest?guest.name:`${messageGuests.length} khách phù hợp · gồm tất cả các trang. Mỗi khách có lời mời và link riêng.`;
+ $('message-content').value=window.WeddingMessages.groupMessages(state.invitationUrl,messageGuests);
+ $('message-copy-link').hidden=!guest;$('message-download').hidden=Boolean(guest);$('message-status').textContent='';$('message-dialog').showModal();
+}
+$('group-messages').addEventListener('click',()=>openMessage());
+$('message-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('message-content').value);$('message-status').textContent='Đã sao chép. Dán vào Messenger/Zalo để gửi; trạng thái gửi chưa thay đổi.';}catch{$('message-content').focus();$('message-content').select();$('message-status').textContent='Hãy sao chép nội dung đã chọn.';}});
+$('message-copy-link').addEventListener('click',()=>{if(messageGuests[0])copyLink(messageGuests[0],$('message-copy-link'));});
+$('message-download').addEventListener('click',()=>download($('message-content').value,'text/plain;charset=utf-8','loi-moi-khach.txt'));
 // Deleting asks first; the confirmed guest can still be restored with undo.
 let removing=null;
 function removeGuest(g){removing=g;$('confirm-name').textContent=g.name;$('confirm-delete').showModal();$('confirm-cancel').focus();}
