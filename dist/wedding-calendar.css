@@ -1,6 +1,21 @@
-/* Two wedding dates: Friday 22 and Saturday 23 January 2027. */
-.wedding-date-heart { isolation:isolate; animation:wedding-heartbeat 2.4s ease-in-out infinite; transform-origin:50% 55%; }
-.wedding-date-heart::after { content:""; position:absolute; inset:-5px; border-radius:50%; background:radial-gradient(ellipse,rgba(193,154,88,.28),transparent 70%); z-index:-1; animation:wedding-heart-glow 2.4s ease-in-out infinite; }
-@keyframes wedding-heartbeat { 0%,40%,100%{transform:scale(1)} 12%{transform:scale(1.13)} 22%{transform:scale(1)} 30%{transform:scale(1.07)} }
-@keyframes wedding-heart-glow { 0%,40%,100%{opacity:.15;transform:scale(.85)} 18%{opacity:.8;transform:scale(1.2)} }
-@media(prefers-reduced-motion:reduce){.wedding-date-heart,.wedding-date-heart::after{animation:none}}
+/* Two dates, one promise. Keep the click targets fixed; animate only the heart artwork. */
+.wedding-calendar-days{position:relative;isolation:isolate}
+.wedding-date-heart{position:relative;isolation:isolate;z-index:1;cursor:pointer;touch-action:manipulation;outline-offset:5px}
+.wedding-date-heart::before{content:"";position:absolute;inset:-5px;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,#c19a5829,transparent 70%);pointer-events:none}
+.wedding-date-heart>svg,.wedding-date-heart>img{animation:wedding-heartbeat 3.6s ease-in-out infinite;transform-origin:50% 55%;filter:drop-shadow(0 2px 3px #51141933)}
+.wedding-date-heart>svg path{stroke:#d4b77d;stroke-width:.65;stroke-linejoin:round}
+.wedding-date-heart[data-wedding-day="23"]>svg,.wedding-date-heart[data-wedding-day="23"]>img{animation-delay:.45s}
+.wedding-date-heart::after{content:"";position:absolute;inset:-6px;border:1px solid transparent;border-radius:50%;pointer-events:none;transition:border-color .2s,background-color .2s}
+.wedding-date-heart:hover::after,.wedding-date-heart[aria-pressed=true]::after{border-color:#b9965b80;background:#c19a5810}
+.wedding-date-heart:focus-visible{outline:2px solid #a77c3c;border-radius:4px}
+.wedding-heart-connection{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+.heart-thread{stroke:#b68b4f;stroke-width:1;opacity:.65}.heart-thread-shine{stroke:#fff5d0;stroke-width:1.6;stroke-dasharray:2 50;animation:wedding-thread-shine 5s linear infinite;opacity:.8}
+.wedding-day-details{margin:2px 8px 8px;padding:14px 10px 10px;border-top:1px solid #c4a16e60;text-align:center;color:#602631;min-height:157px;font-family:Georgia,'Times New Roman',serif}
+.wedding-day-eyebrow{font-size:9px!important;letter-spacing:1.3px;line-height:1.6;margin:0 0 5px!important;color:#a17c50!important}
+.wedding-day-title{font-size:14px!important;line-height:1.4!important;margin:0 0 3px!important;font-weight:500}
+.wedding-day-location{font-size:11px!important;line-height:1.5!important;margin:0 0 7px!important;color:#997b70!important}
+.wedding-day-events{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px}
+.wedding-day-events p{display:flex;flex-direction:column;gap:1px;margin:0!important;font-size:10px!important;line-height:1.5!important}.wedding-day-events strong{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+@keyframes wedding-heartbeat{0%,35%,100%{transform:scale(1)}12%{transform:scale(1.1)}20%{transform:scale(1)}27%{transform:scale(1.05)}}
+@keyframes wedding-thread-shine{0%,30%{stroke-dashoffset:60;opacity:0}40%,75%{opacity:.8}100%{stroke-dashoffset:0;opacity:0}}
+@media(prefers-reduced-motion:reduce){.wedding-date-heart>svg,.wedding-date-heart>img,.heart-thread-shine{animation:none}.heart-thread-shine{display:none}.wedding-date-heart::after{transition:none}}
