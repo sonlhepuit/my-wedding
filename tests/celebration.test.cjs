@@ -24,3 +24,12 @@ test('show has large layered bursts and bounded mobile load',()=>{
  assert.ok(phone.radius>=170);assert.ok(phone.shells>=2);assert.ok(phone.particles>=100);
  assert.ok(phone.limit<=800);assert.ok(desktop.radius>phone.radius);assert.ok(desktop.shells>=3);
 });
+test('opening fireworks settle gradually without losing burst size or low-power limits',()=>{
+ const {fireworkProfile}=require('../dist/celebration.js');
+ const opening=fireworkProfile(390,{elapsed:0}),middle=fireworkProfile(390,{elapsed:11000}),quiet=fireworkProfile(390,{elapsed:16000});
+ assert.equal(quiet.shells,1);assert.equal(quiet.interval,5000);assert.equal(quiet.radius,opening.radius);
+ assert.ok(middle.particles<opening.particles&&middle.particles>quiet.particles);
+ assert.ok(middle.interval>opening.interval&&middle.interval<quiet.interval);
+ assert.deepEqual(fireworkProfile(390,{elapsed:60000}),quiet);
+ assert.ok(fireworkProfile(390,{lowPower:true,elapsed:16000}).limit<=360);
+});

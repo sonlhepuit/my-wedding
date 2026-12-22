@@ -16,10 +16,11 @@ function enhance(grid){
  const location=document.createElement('p');location.className='wedding-day-location';
  const events=document.createElement('div');events.className='wedding-day-events';
  const heading=document.createElement('div');heading.className='wedding-day-heading';heading.append(eyebrow,title,location);panel.append(heading,events);panel.hidden=true;grid.after(panel);
- function select(day){const info=weddingDay(day);if(!info)return;
+ function select(day){const info=weddingDay(day);if(!info||panel.dataset.day===String(day))return;
   for(const entry of ordered)entry.heart.setAttribute('aria-pressed',String(entry.day===day));
   panel.hidden=false;panel.dataset.day=String(day);eyebrow.textContent=info.weekday+' · '+info.date;title.textContent=info.title;location.textContent=info.place;
   events.replaceChildren(...info.events.map(event=>{const item=document.createElement('p'),time=document.createElement('strong'),label=document.createElement('span');time.textContent=event.time;label.textContent=event.label;item.append(time,label);return item;}));
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)for(const content of [heading,events]){content.getAnimations?.().forEach(animation=>animation.cancel());content.animate?.([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});}
  }
  for(const {heart,day} of ordered){heart.dataset.weddingDay=String(day);heart.setAttribute('role','button');heart.tabIndex=0;heart.setAttribute('aria-pressed','false');heart.setAttribute('aria-controls',panel.id);heart.setAttribute('aria-label',`${day} tháng 1 năm 2027 — xem ${weddingDay(day).title.toLocaleLowerCase('vi')}`);heart.addEventListener('click',()=>select(day));heart.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select(day);}});}
 

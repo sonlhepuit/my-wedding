@@ -7,7 +7,7 @@
 .wedding-date-heart[aria-pressed=true]::after{opacity:1}
 .wedding-date-heart:focus-visible{outline:2px solid #a77c3c;border-radius:4px}
 .wedding-day-details[hidden]{display:none}
-.wedding-day-details{margin:8px 12px 10px;padding:12px 0 0;border-top:1px solid #b8956050;text-align:left;color:#602631;font-family:Georgia,'Times New Roman',serif}
+.wedding-day-details{box-sizing:border-box;min-height:134px;margin:8px 12px 10px;padding:12px 0 0;border-top:1px solid #b8956050;text-align:left;color:#602631;font-family:Georgia,'Times New Roman',serif}
 .wedding-day-heading{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}
 .wedding-day-eyebrow{grid-column:1/-1;font:10px/1.5 Arial,sans-serif!important;letter-spacing:.4px;margin:0 0 4px!important;color:#987347!important}
 .wedding-day-title{font-size:14px!important;line-height:1.4!important;margin:0!important;font-weight:500}

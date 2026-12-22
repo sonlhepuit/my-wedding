@@ -46,3 +46,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* Avoid animation work for content outside the viewport or a hidden tab. */
 .wedding-motion-paused,.wedding-motion-paused *,.wedding-motion-hidden *{animation-play-state:paused!important}.wedding-reduced-motion *{scroll-behavior:auto!important}.wedding-reduced-motion :is(.wm-house-art,.wm-car,.cover-floral,.wedding-date-heart){animation:none!important}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+
+/* Decode album photos before a gentle reveal; preserve the card geometry. */
+.wedding-album-image{opacity:0;transition:opacity .28s ease-out}
+.wedding-album-image.is-decoded{opacity:1}
+@media(prefers-reduced-motion:reduce){.wedding-album-image{transition:none}}
