@@ -1,21 +1,20 @@
-/* Two dates, one promise. Keep the click targets fixed; animate only the heart artwork. */
+/* Fixed hit areas, with a quick double beat followed by a resting phase. */
 .wedding-calendar-days{position:relative;isolation:isolate}
 .wedding-date-heart{position:relative;isolation:isolate;z-index:1;cursor:pointer;touch-action:manipulation;outline-offset:5px}
-.wedding-date-heart::before{content:"";position:absolute;inset:-5px;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,#c19a5829,transparent 70%);pointer-events:none}
-.wedding-date-heart>svg,.wedding-date-heart>img{animation:wedding-heartbeat 3.6s ease-in-out infinite;transform-origin:50% 55%;filter:drop-shadow(0 2px 3px #51141933)}
-.wedding-date-heart>svg path{stroke:#d4b77d;stroke-width:.65;stroke-linejoin:round}
-.wedding-date-heart[data-wedding-day="23"]>svg,.wedding-date-heart[data-wedding-day="23"]>img{animation-delay:.45s}
-.wedding-date-heart::after{content:"";position:absolute;inset:-6px;border:1px solid transparent;border-radius:50%;pointer-events:none;transition:border-color .2s,background-color .2s}
-.wedding-date-heart:hover::after,.wedding-date-heart[aria-pressed=true]::after{border-color:#b9965b80;background:#c19a5810}
+.wedding-date-heart>svg,.wedding-date-heart>img{animation:wedding-heartbeat 1.25s infinite;transform-origin:50% 58%;filter:drop-shadow(0 2px 2px #51141930)}
+.wedding-date-heart>svg path{stroke:#d4b77d;stroke-width:.5;stroke-linejoin:round}
+.wedding-date-heart::after{content:"";position:absolute;bottom:-5px;left:calc(50% - 2px);width:4px;height:4px;border-radius:50%;background:#9c713a;opacity:0;transition:opacity .18s;pointer-events:none}
+.wedding-date-heart[aria-pressed=true]::after{opacity:1}
 .wedding-date-heart:focus-visible{outline:2px solid #a77c3c;border-radius:4px}
-.wedding-heart-connection{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
-.heart-thread{stroke:#b68b4f;stroke-width:1;opacity:.65}.heart-thread-shine{stroke:#fff5d0;stroke-width:1.6;stroke-dasharray:2 50;animation:wedding-thread-shine 5s linear infinite;opacity:.8}
-.wedding-day-details{margin:2px 8px 8px;padding:14px 10px 10px;border-top:1px solid #c4a16e60;text-align:center;color:#602631;min-height:157px;font-family:Georgia,'Times New Roman',serif}
-.wedding-day-eyebrow{font-size:9px!important;letter-spacing:1.3px;line-height:1.6;margin:0 0 5px!important;color:#a17c50!important}
-.wedding-day-title{font-size:14px!important;line-height:1.4!important;margin:0 0 3px!important;font-weight:500}
-.wedding-day-location{font-size:11px!important;line-height:1.5!important;margin:0 0 7px!important;color:#997b70!important}
-.wedding-day-events{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 14px}
-.wedding-day-events p{display:flex;flex-direction:column;gap:1px;margin:0!important;font-size:10px!important;line-height:1.5!important}.wedding-day-events strong{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
-@keyframes wedding-heartbeat{0%,35%,100%{transform:scale(1)}12%{transform:scale(1.1)}20%{transform:scale(1)}27%{transform:scale(1.05)}}
-@keyframes wedding-thread-shine{0%,30%{stroke-dashoffset:60;opacity:0}40%,75%{opacity:.8}100%{stroke-dashoffset:0;opacity:0}}
-@media(prefers-reduced-motion:reduce){.wedding-date-heart>svg,.wedding-date-heart>img,.heart-thread-shine{animation:none}.heart-thread-shine{display:none}.wedding-date-heart::after{transition:none}}
+.wedding-day-details[hidden]{display:none}
+.wedding-day-details{margin:8px 12px 10px;padding:12px 0 0;border-top:1px solid #b8956050;text-align:left;color:#602631;font-family:Georgia,'Times New Roman',serif}
+.wedding-day-heading{display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:baseline}
+.wedding-day-eyebrow{grid-column:1/-1;font:10px/1.5 Arial,sans-serif!important;letter-spacing:.4px;margin:0 0 4px!important;color:#987347!important}
+.wedding-day-title{font-size:14px!important;line-height:1.4!important;margin:0!important;font-weight:500}
+.wedding-day-location{grid-column:1/-1;font-size:11px!important;line-height:1.5!important;margin:3px 0 0!important;color:#8f7269!important}
+.wedding-day-events{display:flex;gap:0;margin-top:10px;padding:9px 0;border-radius:9px;background:#722c3609}
+.wedding-day-events p{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;margin:0!important;font:10px/1.4 Arial,sans-serif!important;text-align:center}
+.wedding-day-events p+p{border-left:1px solid #b8956033}
+.wedding-day-events strong{font:500 15px/1.2 Georgia,serif;font-variant-numeric:tabular-nums}
+@keyframes wedding-heartbeat{0%,38%,100%{transform:scale(1);animation-timing-function:ease-in}9%{transform:scale(1.22);animation-timing-function:ease-out}18%{transform:scale(.98);animation-timing-function:ease-in}27%{transform:scale(1.13);animation-timing-function:ease-out}}
+@media(prefers-reduced-motion:reduce){.wedding-date-heart>svg,.wedding-date-heart>img{animation:none}.wedding-date-heart::after{transition:none}}
