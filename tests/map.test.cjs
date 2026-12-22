@@ -10,7 +10,7 @@ const {tripFrame,pointOnRoute}=require('../dist/wedding-map.js');
 test('wedding car travels outward, pauses, returns and loops',()=>{
  assert.equal(tripFrame(41500).phase,'out');assert.equal(tripFrame(41500).progress,.5);
  assert.equal(tripFrame(85000).phase,'pickup');assert.equal(tripFrame(129500).phase,'back');
- assert.equal(tripFrame(173000).phase,'home');assert.equal(tripFrame(176000).phase,'out');
+ assert.equal(tripFrame(180000).phase,'home');assert.equal(tripFrame(186000).phase,'out');
 });
 test('car interpolation follows route distance rather than vertex count',()=>{
  const p=pointOnRoute([[20,106],[20,106.001],[20,106.010]],.5);
