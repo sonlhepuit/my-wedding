@@ -69,7 +69,7 @@ def generate_scene():
     for key, endpoint, near in [('groom', points[0], points[1]), ('bride', points[-1], points[-2])]:
         angle = math.atan2(near[1] - endpoint[1], near[0] - endpoint[0]) + math.pi / 2
         candidates = ([endpoint[0] + math.cos(angle + offset) * 230, endpoint[1] + math.sin(angle + offset) * 230]
-                      for offset in (0, math.pi, math.pi / 4, -math.pi / 4, math.pi * 3 / 4, -math.pi * 3 / 4))
+                      for offset in ((math.pi, 0, math.pi * 3 / 4, -math.pi * 3 / 4, math.pi / 4, -math.pi / 4) if key == 'bride' else (0, math.pi, math.pi / 4, -math.pi / 4, math.pi * 3 / 4, -math.pi * 3 / 4)))
         position = next((candidate for candidate in candidates if road_distance(candidate, routes) >= 200), None)
         if position is None:
             raise ValueError('No clear illustrated venue position near ' + key)

@@ -160,6 +160,7 @@ function passenger(THREE, bride = false) {
 }
 
 export function createVehicle(THREE, { kind = 'wedding', color } = {}) {
+  if (kind === 'coach') return createCoach(THREE, color);
   const { mesh, box, rounded, sphere, cylinder, palette, material, flowers, beam, compact } = library(THREE);
   const car = new THREE.Group();
   car.name = kind === 'wedding' ? 'Xe hoa' : kind === 'van' ? 'Xe đưa đón' : 'Xe khách mời';
@@ -394,4 +395,40 @@ export function createBuilding(THREE, { width = 12, depth = 10, height = 8, colo
   instances(house, box, material('#8dada9', { metalness: .08, roughness: .35 }), windows);
   mesh(house, rounded, material('#8f765b'), [0, 1.15, d / 2 + .14], [1.35, 2.3, .12]);
   return house;
+}
+
+
+// A mid-sized 29-seat coach, with a tall cabin and seven window bays.
+function createCoach(THREE,color='#c6b69b') {
+ const {mesh,rounded,box,cylinder,palette,material,compact}=library(THREE);
+ const bus=new THREE.Group(),paint=material(color,{roughness:.45});bus.name='Xe 29 chỗ';
+ mesh(bus,rounded,paint,[0,1.85,0],[2.65,2.8,8.7]);
+ mesh(bus,rounded,palette.ivory,[0,3.31,0],[2.55,.17,8.4]);
+ mesh(bus,box,palette.glass,[0,2.55,4.36],[2.36,1.1,.035]);
+ mesh(bus,box,palette.wine,[0,.83,4.37],[2.45,.18,.045]);
+ for(const x of [-1.334,1.334]) {
+  mesh(bus,box,palette.wine,[x,1.25,0],[.025,.16,8.3]);
+  for(let i=0;i<7;i++)mesh(bus,rounded,palette.glass,[x,2.56,-3.45+i*1.05],[.025,.91,.87]);
+ }
+ mesh(bus,rounded,palette.dark,[1.35,1.53,3.25],[.03,2.05,.8]);
+ mesh(bus,box,palette.gold,[1.37,1.55,3.25],[.03,.05,.7]);
+ for(const x of [-.93,.93])mesh(bus,rounded,palette.white,[x,.93,4.39],[.45,.22,.05]);
+ const wheels=[];
+ for(const x of [-1.28,1.28])for(const z of [-2.8,2.7]){const wheel=new THREE.Group();wheel.position.set(x,.65,z);mesh(wheel,cylinder,palette.tyre,[0,0,0],[.63,.28,.63],[0,0,Math.PI/2]);mesh(wheel,cylinder,palette.chrome,[Math.sign(x)*.15,0,0],[.4,.025,.4],[0,0,Math.PI/2]);bus.add(wheel);wheels.push(wheel);}
+ const label=titleSign(THREE,'29 CHỖ','ĐƯA ĐÓN HAI HỌ',1.55,.48);if(label){label.position.set(0,1.63,4.4);bus.add(label);}
+ compact(bus);bus.userData.wheels=wheels;return bus;
+}
+
+export function createWalker(THREE,{kind='guest',family=0}={}) {
+ const {mesh,rounded,sphere,cone,palette,material,compact}=library(THREE),person=new THREE.Group();
+ const bride=kind==='bride',groom=kind==='groom',cloth=bride?palette.ivory:groom?palette.dark:material(family?'#ac7887':'#697e86');
+ mesh(person,rounded,cloth,[0,1.24,0],[.57,.76,.34]);
+ mesh(person,sphere,palette.hair,[0,1.97,-.035],[.29,.32,.26]);
+ mesh(person,sphere,palette.skin,[0,1.93,.065],[.24,.27,.24]);
+ const legs=[];
+ for(const x of [-.15,.15]){const leg=new THREE.Group();leg.position.set(x,.94,0);mesh(leg,rounded,groom?palette.dark:cloth,[0,-.43,0],[.22,.86,.24]);mesh(leg,rounded,palette.dark,[0,-.85,.07],[.24,.13,.4]);person.add(leg);legs.push(leg);}
+ for(const x of [-.37,.37]){mesh(person,rounded,cloth,[x,1.2,.02],[.16,.72,.19],[0,0,x>0?.12:-.12]);mesh(person,sphere,palette.skin,[x, .82,.04],[.13,.16,.13]);}
+ if(bride){mesh(person,cone,palette.ivory,[0,.65,0],[.58,1.18,.58]);mesh(person,sphere,palette.ivory,[0,1.65,-.18],[.36,.66,.15]);mesh(person,sphere,palette.rose,[.24,1.12,.35],[.24,.2,.2]);}
+ if(groom){mesh(person,rounded,palette.white,[0,1.39,.18],[.17,.37,.02]);mesh(person,rounded,palette.wine,[0,1.49,.2],[.23,.07,.03]);}
+ compact(person);person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);return person;
 }
