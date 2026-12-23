@@ -63,3 +63,11 @@ Trang `guest-links.html` dùng tài khoản `admin` / `lananh`. Phiên chỉ lư
 ## Guest list (MongoDB + Vercel)
 
 The guest list is stored in MongoDB and managed at https://my-wedding-theta-livid.vercel.app/guest-links.html (Vercel app in `api/`, `backend/`, `scripts/build-vercel.py`; settings in `.env.example`). It is not kept in this public repository: `dist/guests.json` was removed, and a local backup lives in the git-ignored `private/` folder. GitHub Pages publishes no guest names: its `404.html` redirects old `/invite/<uuid>/` links to the same path on Vercel, and `guest-links.html` redirects to the Vercel manager (`CLOUD_URL` in `scripts/build-pages.py`).
+
+## Xác nhận tham dự
+
+Form "Xác nhận tham dự" gửi tới `POST /api/rsvp`, lưu trong collection `rsvps`: đến hay không, số người, và bên dự tiệc (khách có link mời lấy theo danh sách khách). Mỗi link mời, hoặc mỗi trình duyệt nếu vào từ trang chủ, chỉ có một câu trả lời; gửi lại là ghi đè. Tab "Tham dự" của `guest-links.html` cộng tổng số người theo từng bên và liệt kê khách chưa trả lời. Nếu không lưu được, thiệp cho khách gửi cùng nội dung qua SMS/Zalo.
+
+## Lời chúc
+
+Mục "Gửi lời chúc" ở cuối thiệp (`dist/wedding-wishes.js`) gửi tới `POST /api/wish`, lưu trong collection `wishes`. Khách mở từ `/invite/<id>/` không phải nhập tên: server lấy tên theo ID. Khách vào từ trang chủ có thể nhập tên hoặc để trống (ẩn danh). Lời chúc không hiển thị công khai; xem, tìm, tải CSV và xóa trong tab "Lời chúc" của `guest-links.html`. Bản GitHub Pages ẩn mục này vì không có server.

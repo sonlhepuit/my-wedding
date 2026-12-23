@@ -3,7 +3,7 @@
   "framework": null,
   "buildCommand": "npm run build",
   "outputDirectory": "_site",
-  "functions": {"api/invite.js": {"includeFiles": "_site/index.html", "maxDuration": 30}, "api/admin.js": {"maxDuration": 30}},
+  "functions": {"api/invite.js": {"includeFiles": "_site/index.html", "maxDuration": 30}, "api/admin.js": {"maxDuration": 30}, "api/wish.js": {"maxDuration": 30}, "api/rsvp.js": {"maxDuration": 30}},
   "headers": [
     {"source": "/", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
     {"source": "/index.html", "headers": [{"key": "Cache-Control", "value": "no-store"}]},

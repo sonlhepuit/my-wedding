@@ -1,0 +1,30 @@
+/* "Gửi lời chúc" section of the invitation. */
+.wishes{--w-wine:#511419;--w-gold:#c6a467;position:relative;z-index:10;width:88%;max-width:420px;margin:0 auto 44px;color:var(--w-wine);font-family:"Times New Roman",ChungDoiIndic,serif;cursor:auto}
+.wishes [hidden]{display:none!important}
+.wishes h2{margin:0;font-family:"Times New Roman",ChungDoiIndic,serif!important;text-align:center;text-transform:uppercase;font-size:20px;font-weight:700;letter-spacing:.03em}
+.wishes-lead{margin:8px 0 20px;text-align:center;font-size:15px;line-height:1.5}
+.wishes-card{padding:24px 20px;border:1px solid #c6a46766;border-radius:10px;background:#fffdf8;box-shadow:4px 4px 10px #0000001f}
+.wishes form{display:flex;flex-direction:column;gap:14px;margin:0}
+.wishes-from{margin:0;padding-bottom:12px;border-bottom:1px solid #c6a46759;font-size:16px;line-height:1.45;overflow-wrap:anywhere}
+.wishes-from strong{font-weight:700}
+.wishes label>span{display:block;margin-bottom:6px;font-size:15px;font-weight:700}
+.wishes input,.wishes textarea{display:block;box-sizing:border-box;width:100%;padding:11px 13px;border:1px solid #b99c83;border-radius:8px;background:#fff;color:#3d1015;font:16px/1.5 "Times New Roman",serif}
+.wishes textarea{min-height:112px;resize:vertical}
+.wishes input::placeholder,.wishes textarea::placeholder{color:#806a61;opacity:1}
+.wishes input:focus-visible,.wishes textarea:focus-visible,.wishes button:focus-visible{outline:2px solid var(--w-gold);outline-offset:2px}
+.wishes-trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.wishes-count{margin:-8px 0 0;text-align:right;font-size:13px;color:#755c55;font-variant-numeric:tabular-nums}
+.wishes-ideas{display:flex;flex-direction:column;gap:8px}
+.wishes-ideas button{min-height:44px;padding:9px 13px;border:1px dashed #b99c83;border-radius:8px;background:transparent;color:var(--w-wine);font:15px/1.4 "Times New Roman",serif;text-align:left;cursor:pointer;touch-action:manipulation}
+.wishes-ideas button:active{background:#f6ead9}
+.wishes-error{margin:0;color:#a01f2c;font-size:15px;line-height:1.45}
+.wishes-error:empty{display:none}
+.wishes-send{min-height:48px;padding:12px 24px;border:0;border-radius:999px;background:var(--w-wine);color:#fff6e6;font:700 16px/1.2 "Times New Roman",serif;cursor:pointer;touch-action:manipulation}
+.wishes-send:disabled{opacity:.6;cursor:default}
+.wishes-note{margin:-2px 0 0;text-align:center;font-size:14px;color:#755c55}
+.wishes-thanks{padding:14px 0;text-align:center;font-size:16px;line-height:1.5;outline:none}
+.wishes-thanks p{margin:0 0 6px}
+.wishes-heart{display:block;margin-bottom:8px;font-size:34px;line-height:1;color:#8e2433}
+.wishes-thanks-title{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.wishes-again{min-height:44px;margin-top:8px;padding:8px 16px;border:0;background:none;color:var(--w-wine);font:16px/1.2 "Times New Roman",serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+@media(hover:hover){.wishes-ideas button:hover{background:#f6ead9}.wishes-send:not(:disabled):hover{background:#6b1f27}}

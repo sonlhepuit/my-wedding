@@ -1,7 +1,7 @@
 'use strict';
 // MongoDB storage: one document per guest in the `guests` collection (_id = the guest's link ID).
 // The earlier single document (`guest_lists`, _id "wedding") is copied once on first start and kept untouched as a backup.
-const FIELDS=['fullName','group','side'];
+const FIELDS=['fullName','group','side'],MAX_WISHES=5000,MAX_RSVPS=5000;
 // Same identity rule as the manager: a display name may appear only once (case-insensitive).
 const nameKey=name=>String(name).normalize('NFC').toLocaleLowerCase('vi');
 // Migrated guests get increasing timestamps in their original list order, so "newest first" keeps the old order reversed.
@@ -30,7 +30,7 @@ async function repository(env){
  const guests=db.collection('guests');
  if(!readyPromise)readyPromise=prepare(guests,db.collection('guest_lists')).catch(error=>{readyPromise=null;throw error;});
  await readyPromise;
- return makeRepository(guests,db.collection('login_attempts'));
+ return makeRepository(guests,db.collection('login_attempts'),db.collection('wishes'),db.collection('rsvps'));
 }
 
 async function prepare(guests,legacy){
@@ -45,7 +45,12 @@ async function prepare(guests,legacy){
  try{await guests.insertMany(docs,{ordered:false});}catch(error){if(!onlyDuplicates(error))throw error;}
 }
 
-function makeRepository(guests,attempts){
+// Counts one attempt per key in a 15-minute window; old windows expire on their own.
+async function underLimit(attempts,key,limit){const window=Math.floor(Date.now()/900000),row=await attempts.findOneAndUpdate({_id:key+':'+window},{$inc:{count:1},$setOnInsert:{expiresAt:new Date((window+2)*900000)}},{upsert:true,returnDocument:'after'});await attempts.createIndex({expiresAt:1},{expireAfterSeconds:0});return row.count<=limit;}
+// `invited` tells a wish sent from a personal link apart from a name typed on the public page.
+const toWish=doc=>({id:doc._id,name:doc.name||'',message:doc.message,invited:Boolean(doc.guestId),createdAt:new Date(doc.createdAt).toISOString()});
+
+function makeRepository(guests,attempts,wishes,rsvps){
  return {
   async list(){return (await guests.find({}).sort({createdAt:-1,_id:1}).toArray()).map(toGuest);},
   async create(guest,createdAt=new Date()){
@@ -85,7 +90,31 @@ function makeRepository(guests,attempts){
    return {added,updated:Math.max(0,updated),skipped};
   },
   async recipient(id){const doc=await guests.findOne({_id:id},{projection:{name:1,side:1}});return doc?{name:doc.name,side:doc.side}:null;},
-  async allowLogin(ip){const window=Math.floor(Date.now()/900000),row=await attempts.findOneAndUpdate({_id:ip+':'+window},{$inc:{count:1},$setOnInsert:{expiresAt:new Date((window+2)*900000)}},{upsert:true,returnDocument:'after'});await attempts.createIndex({expiresAt:1},{expireAfterSeconds:0});return row.count<=10;}
+  async listWishes(){return (await wishes.find({}).sort({createdAt:-1,_id:1}).toArray()).map(toWish);},
+  async addWish(wish){
+   if(await wishes.estimatedDocumentCount()>=MAX_WISHES)return {full:true};
+   const doc={_id:wish.id,name:wish.name,message:wish.message,createdAt:new Date()};if(wish.guestId)doc.guestId=wish.guestId;
+   await wishes.insertOne(doc);return {wish:toWish(doc)};
+  },
+  async removeWish(id){return (await wishes.deleteOne({_id:id})).deletedCount?{ok:true}:{missing:true};},
+  // Replies follow the guest list: a renamed guest or a corrected side shows at once. `waiting` = invited, no reply yet.
+  async listRsvps(){
+   const [docs,people]=await Promise.all([rsvps.find({}).sort({updatedAt:-1,_id:1}).toArray(),guests.find({}).sort({createdAt:-1,_id:1}).toArray()]);
+   const byId=new Map(people.map(g=>[g._id,g])),answered=new Set(docs.map(d=>d.guestId).filter(Boolean));
+   return {
+    rsvps:docs.map(d=>{const guest=byId.get(d.guestId);return {id:d._id,name:guest?.name||d.name,side:guest?.side||d.side||'',attending:d.attending,people:d.people,invited:Boolean(d.guestId),updatedAt:new Date(d.updatedAt).toISOString()};}),
+    waiting:people.filter(g=>!answered.has(g._id)).map(g=>({name:g.name,side:g.side||'',sent:g.sent===true}))
+   };
+  },
+  // One reply per guest link (or per browser on the public page): answering again replaces the earlier answer.
+  async saveRsvp({id,...reply}){
+   if(!reply.guestId&&await rsvps.estimatedDocumentCount()>=MAX_RSVPS)return {full:true};
+   const now=new Date();await rsvps.updateOne({_id:id},{$set:{...reply,updatedAt:now},$setOnInsert:{createdAt:now}},{upsert:true});return {ok:true};
+  },
+  async removeRsvp(id){return (await rsvps.deleteOne({_id:id})).deletedCount?{ok:true}:{missing:true};},
+  // Phones on one mobile network often share an address, so this allows a crowd but stops a flood.
+  async allowPublic(kind,ip){return underLimit(attempts,kind+':'+ip,20);},
+  async allowLogin(ip){return underLimit(attempts,ip,10);}
  };
 }
 module.exports={repository,makeRepository,prepare,nameKey};

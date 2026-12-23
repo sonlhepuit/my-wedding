@@ -14,3 +14,20 @@ form[data-rsvp-hidden]{display:none!important}
 .rsvp-send__note{margin:-2px 0 0;text-align:center;color:#6b7280;font:12.5px/1.5 system-ui,sans-serif}
 .rsvp-send__back{align-self:center;min-height:44px;padding:8px 14px;border:0;background:none;color:var(--r-wine);font:500 14px/1 system-ui,sans-serif;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.rsvp-send{animation:none}}
+/* Personal links: the guest's name is known, so the name field is replaced by it. */
+[data-rsvp-known],[data-rsvp-unused]{display:none!important}
+.rsvp-guest{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#fff8ef;color:#511419;font:15px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+.rsvp-guest strong{font-weight:600}
+/* Head count and party side, then the saved confirmation. */
+.rsvp-details{display:flex;flex-direction:column;gap:14px}
+.rsvp-details[hidden]{display:none}
+.rsvp-field>span{display:block;margin-bottom:6px;color:#374151;font:500 14px/1.4 system-ui,sans-serif}
+.rsvp-field select{box-sizing:border-box;width:100%;min-height:48px;padding:10px 38px 10px 14px;border:1px solid #d1d5db;border-radius:12px;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23511419' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 15px center;color:#111827;font:16px/1.4 system-ui,sans-serif}
+.rsvp-field select:focus-visible{outline:2px solid #c6a467;outline-offset:2px}
+.rsvp-error{margin:0;color:#a01f2c;font:14px/1.45 system-ui,sans-serif}
+.rsvp-error[data-tone=busy]{color:#4b5563}
+.rsvp-error:empty{display:none}
+.rsvp-saved{align-items:center;gap:8px;padding:8px 0;text-align:center;outline:none}
+.rsvp-saved p{margin:0;color:#374151;font:16px/1.5 system-ui,sans-serif}
+.rsvp-saved__mark{color:#8e2433;font-size:36px;line-height:1}
+.rsvp-saved .rsvp-saved__title{color:var(--r-wine);font-size:19px;font-weight:600;overflow-wrap:anywhere}
