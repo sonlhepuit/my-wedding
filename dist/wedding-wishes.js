@@ -1,6 +1,6 @@
 (()=>{'use strict';
 // "Gửi lời chúc", placed before the closing line. Wishes go only to the couple's manager page.
-// A personal link sends its guest ID and the server looks up the name; other visitors may type one.
+// A personal link sends its guest ID and the server looks up the name; only the plain home page asks for one.
 if(location.hostname.endsWith('.github.io'))return; // The static copy has no server to receive wishes.
 const LIMIT=500,invited=window.WeddingInvite||null;
 const SUGGESTIONS=['Chúc hai bạn trăm năm hạnh phúc, đầu bạc răng long!','Chúc cô dâu chú rể mãi yêu thương, luôn nắm tay nhau thật chặt!','Chúc tổ ấm nhỏ luôn đầy ắp tiếng cười, sớm có tin vui nhé!'];
@@ -23,14 +23,13 @@ section.innerHTML=`<h2 id="wishes-title">Gửi lời chúc</h2>
 </div>`;
 const $=selector=>section.querySelector(selector),form=$('form'),nameInput=$('[name=name]'),message=$('textarea'),error=$('.wishes-error'),send=$('.wishes-send'),thanks=$('.wishes-thanks');
 if(invited){$('.wishes-from').hidden=false;$('.wishes-from strong').textContent=invited.name;$('.wishes-name').remove();}
-else{const to=new URLSearchParams(location.search).get('to');if(to)try{nameInput.value=window.WeddingGuests.guestName(to);}catch{}}
 const count=()=>{$('.wishes-count').textContent=message.value.length+'/'+LIMIT;};
 message.addEventListener('input',()=>{count();error.textContent='';});
 for(const text of SUGGESTIONS){const idea=document.createElement('button');idea.type='button';idea.textContent=text;idea.addEventListener('click',()=>{message.value=text;count();error.textContent='';});$('.wishes-ideas').append(idea);}
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(send.disabled)return;
  if(!message.value.trim()){error.textContent='Bạn viết vài lời chúc trước khi gửi nhé.';message.focus();return;}
- const body={message:message.value,website:$('[name=website]').value};if(invited)body.invite=invited.id;else body.name=nameInput.value;
+ const body={message:message.value,website:$('[name=website]').value};if(invited?.id)body.invite=invited.id;else body.name=invited?.name||nameInput.value;
  send.disabled=true;send.textContent='Đang gửi…';error.textContent='';
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
  try{

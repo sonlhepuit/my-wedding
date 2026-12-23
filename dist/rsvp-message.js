@@ -81,7 +81,7 @@
   if(form.querySelector('.rsvp-details'))return;
   const details=document.createElement('div'),error=document.createElement('p');details.className='rsvp-details';
   details.append(field('rsvp-people','Có bao nhiêu người đến? (tính cả bạn)',[option('','Chọn số người'),...Array.from({length:MAX_PEOPLE},(_,i)=>option(String(i+1),(i+1)+' người'))]));
-  if(!invited)details.append(field('rsvp-side','Bạn dự tiệc nhà nào?',[option('','Chọn nhà trai hoặc nhà gái'),option('Nhà trai','Nhà trai'),option('Nhà gái','Nhà gái')]));
+  if(!invited?.id)details.append(field('rsvp-side','Bạn dự tiệc nhà nào?',[option('','Chọn nhà trai hoặc nhà gái'),option('Nhà trai','Nhà trai'),option('Nhà gái','Nhà gái')]));
   details.hidden=form.querySelector('input[name="attending"]:checked')?.value!=='yes';
   error.className='rsvp-error';error.setAttribute('role','alert');
   form.querySelector('button[type="submit"]').before(details,error);
@@ -124,8 +124,8 @@
    reply.people=Number(people.value);reply.side=side?.value||'';
   }
   if(!HAS_SERVER)return showPanel(form,reply,false);
-  const body={attending:reply.attending};if(reply.attending){body.people=reply.people;if(!invited)body.side=reply.side;}
-  if(invited)body.invite=invited.id;else{body.name=name;body.key=replyKey();}
+  const body={attending:reply.attending};if(reply.attending){body.people=reply.people;if(!invited?.id)body.side=reply.side;}
+  if(invited?.id)body.invite=invited.id;else{body.name=name;body.key=replyKey();}
   button.disabled=true;error.dataset.tone='busy';error.textContent='Đang lưu…';
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
   let response,message;try{response=await fetch('/api/rsvp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});if(response.status===400)message=(await response.json()).error;}catch{}

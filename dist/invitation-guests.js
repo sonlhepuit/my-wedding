@@ -13,9 +13,11 @@ const incomingURL=new URL(location.href),requestedId=incomingURL.searchParams.ge
 const dataURL=new URL('./guests.json',document.currentScript?.src||location.href);
 let recipient;try{recipient=requestedId?'Đang tải lời mời…':guestName(incomingURL.searchParams.get('to'));}catch{recipient='Quý khách';}
 if(requestedId){fetch(dataURL,{cache:'no-cache'}).then(response=>{if(!response.ok)throw Error('Chưa đọc được danh sách');return response.json();}).then(doc=>{recipient=recipientById(doc,requestedId)||'Quý khách';refreshRecipient();}).catch(()=>{recipient='Quý khách';refreshRecipient();});}
-// Set only when the server rendered this page for one guest; other pages ask for a name instead.
+// Links that carry a guest's name never ask for it again. Personal links also have the guest's ID;
+// the earlier ?to=<name> links only have the name (id is null). The plain home page has neither.
 const invitedName=document.querySelector('meta[name="wedding-recipient"]')?.content,invitedId=incomingURL.pathname.match(/\/invite\/([\w-]+)\/?$/)?.[1];
-window.WeddingInvite=invitedName&&invitedId?{id:invitedId,name:guestName(invitedName)}:null;
+let linkName='';try{const to=incomingURL.searchParams.get('to');if(to?.trim())linkName=guestName(to);}catch{}
+window.WeddingInvite=invitedName&&invitedId?{id:invitedId,name:guestName(invitedName)}:linkName?{id:null,name:linkName}:null;
 function refreshRecipient(){document.querySelectorAll('.cover-guest-name').forEach(el=>{el.textContent=recipient;});personalize();}
 function personalize(){const title=document.querySelector('.cover-content h1');if(!title||title.parentElement.querySelector('.cover-guest'))return;const block=document.createElement('div');block.className='cover-guest';const name=document.createElement('p');name.className='cover-guest-name';name.textContent=recipient;const phrase=document.createElement('p');phrase.className='cover-guest-phrase';phrase.textContent='tới dự tiệc mừng lễ thành hôn';block.append(name,phrase);title.before(block);title.parentElement.classList.add('cover-personalized');}
 function boot(){personalize();new MutationObserver(personalize).observe(document.body,{childList:true,subtree:true});}

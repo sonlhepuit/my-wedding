@@ -9,5 +9,6 @@
     {"source": "/index.html", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
     {"source": "/opened.html", "headers": [{"key": "Cache-Control", "value": "no-store"}]}
   ],
+  "redirects": [{"source": "/", "has": [{"type": "query", "key": "guest", "value": "(?<guest>[\\w-]{1,80})"}], "destination": "/invite/:guest/", "permanent": false}],
   "rewrites": [{"source": "/invite/:id/", "destination": "/api/invite?id=:id"}, {"source": "/invite/:id", "destination": "/api/invite?id=:id"}]
 }
