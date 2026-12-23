@@ -8,6 +8,8 @@ function guestList(text){const lines=text.split(/\r?\n/).map(s=>s.trim()).filter
 function csvCell(text){let value=String(text);if(/^[=+\-@\t\r]/.test(value))value="'"+value;return '"'+value.replaceAll('"','""')+'"';}
 if(typeof module!=='undefined'&&module.exports){module.exports={guestName,inviteURL,guestURL,recipientById,guestList,csvCell,preferredHome};return;}
 window.WeddingGuestHome=preferredHome(document.querySelector('meta[name="wedding-side"]')?.content);
+// The guest's own family, or null when the page does not know it.
+window.WeddingSide=document.querySelector('meta[name="wedding-side"]')?window.WeddingGuestHome:null;
 window.WeddingGuests={guestName,inviteURL,guestURL,recipientById,guestList,csvCell,preferredHome};
 const incomingURL=new URL(location.href),requestedId=incomingURL.searchParams.get('guest')||incomingURL.pathname.match(/\/invite\/([\w-]+)\/?$/)?.[1];
 const dataURL=new URL('./guests.json',document.currentScript?.src||location.href);
