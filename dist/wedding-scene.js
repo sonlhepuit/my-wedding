@@ -1,11 +1,11 @@
-import * as THREE from './vendor/three/three.bundle.min.js';
+import * as THREE from './vendor/three/three.bundle.min.js?v=procession-7';
 // The scene brings its own choreography, so a page kept open or cached from an earlier
 // release never pairs an old wedding-journey.js with this file.
-import './wedding-journey.js?v=procession-6';
-import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti} from './wedding-scene-models.js?v=procession-6';
+import './wedding-journey.js?v=procession-7';
+import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti,createGown} from './wedding-scene-models.js?v=procession-7';
 
 export async function createWeddingScene(host,{onError,onOrbit}={}){
- const response=await fetch(new URL('./wedding-scene.json?v=procession-6',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
+ const response=await fetch(new URL('./wedding-scene.json?v=procession-7',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
  const mobile=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.25:1.5));renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#f1ece1');host.append(renderer.domElement);
  renderer.domElement.setAttribute('aria-label','Sa bàn 3D đoàn xe đón dâu');renderer.domElement.setAttribute('role','img');
@@ -30,9 +30,9 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  for(const tree of data.trees){const model=createTree(THREE);model.position.copy(point(tree.position));model.scale.setScalar((tree.scale||1)*.7);context.add(model);}
  // Batch static village geometry so the illustrated context costs few draw calls.
  context.updateMatrixWorld(true);const batches=new Map();context.traverse(mesh=>{if(!mesh.isMesh||mesh.isInstancedMesh)return;const at=mesh.matrixWorld.elements,key=mesh.geometry.uuid+mesh.material.uuid+Math.floor(at[12]/170)+','+Math.floor(at[14]/170);if(!batches.has(key))batches.set(key,{geometry:mesh.geometry,material:mesh.material,matrices:[]});batches.get(key).matrices.push(mesh.matrixWorld.clone());});for(const batch of batches.values()){const mesh=new THREE.InstancedMesh(batch.geometry,batch.material,batch.matrices.length);batch.matrices.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));mesh.castShadow=!mobile;mesh.receiveShadow=true;scene.add(mesh);}
- const labels=[];
+ const labels=[],stageBoards={};
  function sign(text,color='#672334'){const canvas=document.createElement('canvas');canvas.width=768;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#fffaf0';ctx.beginPath();ctx.roundRect(3,3,762,122,35);ctx.fill();ctx.strokeStyle='#c3a267';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=color;ctx.font='600 38px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,384,65);const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,transparent:true,fog:false,toneMapped:false}));sprite.scale.set(47,7.8,1);sprite.renderOrder=20;return sprite;}
- for(const side of ['groom','bride']){const home=data.homes[side],venue=createVenue(THREE,{side,title:home.title,layout});venue.position.copy(point(home.position));venue.rotation.y=home.rotation||0;scene.add(venue);const label=sign(side==='groom'?'NHÀ CHÚ RỂ · LỄ THÀNH HÔN':'NHÀ CÔ DÂU · LỄ VU QUY');label.position.copy(venue.position).add(new THREE.Vector3(0,24,0));scene.add(label);labels.push(label);}
+ for(const side of ['groom','bride']){const home=data.homes[side],venue=createVenue(THREE,{side,title:home.title,layout});venue.position.copy(point(home.position));venue.rotation.y=home.rotation||0;scene.add(venue);stageBoards[side]=venue.getObjectByName('Ngày cưới');const label=sign(side==='groom'?'NHÀ CHÚ RỂ · LỄ THÀNH HÔN':'NHÀ CÔ DÂU · LỄ VU QUY');label.position.copy(venue.position).add(new THREE.Vector3(0,24,0));scene.add(label);labels.push(label);}
  // A paved forecourt and a marked car park with its own way in and way out.
  const lotMaterial=material('#a39d95'),lineMaterial=material('#fffaf0');
  for(const [side,site] of Object.entries(procession.sites)){
@@ -53,11 +53,19 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  const couple=['groom','bride'].map(kind=>{const model=createWalker(THREE,{kind});model.scale.setScalar(1.45);scene.add(model);return model;});
  const crowd=createCrowd(THREE,opening.slice(2));scene.add(crowd.group);
  const ceremony=createCeremony(THREE,layout);ceremony.group.position.copy(point(data.homes.groom.position));ceremony.group.rotation.y=data.homes.groom.rotation||0;scene.add(ceremony.group,ceremony.toast);
+ const gown=createGown(THREE);scene.add(gown.group);
  const confetti=createConfetti(THREE,procession.bursts);scene.add(confetti.group);
  // Local relatives are already at the tables of both homes in every scene.
  let hall=null;for(const site of Object.values(procession.sites)){const guests=procession.localGuests(),seated=createCrowd(THREE,guests,{fixed:true});const states=guests.map(g=>{const p=site.at(g.x,g.z);return {visible:true,x:p[0],y:.5,z:p[1],heading:g.heading+site.rotation,sit:1};});seated.update(states);scene.add(seated.group);if(site.side==='groom')hall={seated,guests,base:states,states:states.map(p=>({...p})),active:false,skip:false};}
  // The guests at the groom's tables only move for the toast; at half rate that is plenty.
  function toastHall(elapsed,jumped){const now=elapsed>315700&&elapsed<323000;if(!now&&!hall.active)return;hall.skip=!hall.skip;if(now&&hall.active&&hall.skip&&!jumped)return;hall.active=now;hall.states.forEach((p,i)=>{const b=hall.base[i],c=procession.cheerAt(elapsed,(i*83)%450);p.x=b.x+Math.sin(b.heading)*.35*c.stand;p.z=b.z+Math.cos(b.heading)*.35*c.stand;p.heading=b.heading+procession.turnToStage(hall.guests[i].heading,hall.guests[i].x,hall.guests[i].z)*c.stand;p.sit=1-c.stand;p.raise=c.raise;p.drink=c.drink;p.hold=c.hold;});hall.seated.update(hall.states,0,false);}
+ // While her father leads the bride out, the hall dims and one spotlight follows them.
+ const spot=new THREE.SpotLight('#ffeccb',0,0,.12,.55,0),beamShape=new THREE.CylinderGeometry(.06,1,1,30,1,true),shade=[];for(let i=0;i<beamShape.attributes.position.count;i++){const v=beamShape.attributes.position.getY(i)>0?1:0;shade.push(v,v*.9,v*.72);}beamShape.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));
+ const beam=new THREE.Mesh(beamShape,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));beam.renderOrder=5;spot.visible=beam.visible=false;scene.add(spot,spot.target,beam);
+ const daylight={hemi:hemi.intensity,sun:sun.intensity,sky:new THREE.Color('#f1ece1'),dusk:new THREE.Color('#4d4048')},up=new THREE.Vector3(0,1,0),ray=new THREE.Vector3(),board=stageBoards.bride;
+ function lightStage(light){const level=light?.level||0;if(!level&&!spot.visible)return;spot.visible=beam.visible=level>0;hemi.intensity=daylight.hemi*(1-.66*level);sun.intensity=daylight.sun*(1-.8*level);scene.background.copy(daylight.sky).lerp(daylight.dusk,level);scene.fog.color.copy(scene.background);board?.material.color.setScalar(1-.5*level);if(!level)return;
+  spot.position.set(...light.from);spot.target.position.set(light.x,light.y+1,light.z);spot.target.updateMatrixWorld();ray.copy(spot.position).sub(spot.target.position);const reach=ray.length();spot.angle=Math.atan(light.radius/reach);spot.intensity=3.3*level;
+  beam.quaternion.setFromUnitVectors(up,ray.normalize());beam.position.copy(spot.position).addScaledVector(ray,-reach/2);beam.scale.set(light.radius,reach,light.radius);beam.material.opacity=.075*level;}
  // The fleet shares one instanced mesh per part and paint, instead of ~30 draws per vehicle.
  const fleetParts=new Map(),inverse=new THREE.Matrix4(),partMatrix=new THREE.Matrix4();
  vehicles.forEach((car,index)=>{car.updateMatrixWorld(true);const wheels=new Set(car.userData.wheels),people=new Set([car.userData.groom,car.userData.bride]),taken=[];
@@ -72,7 +80,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
   for(const {mesh,parts} of fleetParts.values()){let count=0;for(const part of parts)if(seen[part.index])mesh.setMatrixAt(count++,partMatrix.multiplyMatrices(part.anchor.matrixWorld,part.local));mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=true;}}
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=64;shadowCanvas.height=64;const shadowContext=shadowCanvas.getContext('2d'),gradient=shadowContext.createRadialGradient(32,32,3,32,32,31);gradient.addColorStop(0,'#3b30284a');gradient.addColorStop(1,'#3b302800');shadowContext.fillStyle=gradient;shadowContext.fillRect(0,0,64,64);const shadowTexture=new THREE.CanvasTexture(shadowCanvas);const vehicleShadows=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.8,12),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false}),10);vehicleShadows.renderOrder=1;scene.add(vehicleShadows);
  const convoyBadge=sign('ĐOÀN XE ĐÓN DÂU');convoyBadge.scale.set(27,4.5,1);scene.add(convoyBadge);
- let cameraAnimation=0,updating=false;let follow=true,shown=true,disposed=false,lastElapsed=0,initialized=false;let lastFrame={elapsed:0,phase:'out',selected:'groom'};const desired=new THREE.Vector3(),target=new THREE.Vector3(),shift=new THREE.Vector3();let riding=null;
+ let cameraAnimation=0,updating=false;let follow=true,shown=true,disposed=false,lastElapsed=0,initialized=false;let lastFrame={elapsed:0,phase:'out',selected:'groom'};const desired=new THREE.Vector3(),target=new THREE.Vector3(),shift=new THREE.Vector3();let riding=null,shot=null;
  function size(){if(disposed)return;const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;
   // The controls cover the bottom of the scene, so centre the picture in what is left.
   const bar=host.parentElement?.querySelector('.wm-scene-toolbar')?.offsetHeight||0;camera.setViewOffset(rect.width,rect.height,0,Math.min(bar,rect.height*.4)/2,rect.width,rect.height);}
@@ -92,6 +100,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
   vehicles.forEach((car,i)=>{const p=state.vehicles[i];car.position.set(p.x,.24,p.z);car.rotation.y=p.heading;car.userData.setPassengers?.(p.passengers);for(const wheel of car.userData.wheels||[])wheel.rotation.x=p.moving?elapsed*.004:0;dummy.position.set(p.x,.22,p.z);dummy.rotation.set(-Math.PI/2,0,-p.heading);dummy.scale.set(i===4||i===5||i===8||i===9?1.2:1,i===4||i===5||i===8||i===9?1.3:1,1);dummy.updateMatrix();vehicleShadows.setMatrixAt(i,dummy.matrix);if(i===0)lead={p,car,f:p};});
   couple.forEach((person,i)=>{const p=state.actors[i];person.visible=p.visible;if(!p.visible)return;person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;person.userData.walk(elapsed,p.walking&&!reduced.matches);person.userData.gesture(p.raise,p.bow,p.drink);});
   toastHall(elapsed,!running);ceremony.update(state.ritual,state.actors,hall.active?hall.states:[]);if(!reduced.matches)confetti.update(elapsed);
+  gown.update(state.gown);lightStage(state.spotlight);
   crowd.update(state.actors.slice(2),reduced.matches?0:elapsed);
   vehicleShadows.instanceMatrix.needsUpdate=true;
   convoyBadge.position.copy(lead.car.position).add(new THREE.Vector3(0,10.5,0));placeLabel(convoyBadge,180,Infinity);labels.forEach(label=>placeLabel(label,120,label.userData.maximum||Infinity));
@@ -105,7 +114,9 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
     target.set(p.x-sin*behind,2.5,p.z-cos*behind);desired.set(p.x+sin*ahead+cos*beside,mix(30,54),p.z+cos*ahead-sin*beside);}
    // Narrow screens need a little more distance to keep the same width in frame.
    if(cue&&camera.aspect<1.35&&cue.eye[1]>=12)desired.sub(target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(target);
-   const jump=!initialized||Math.abs(elapsed-lastElapsed)>500;
+   // Cut, rather than swing through the floor, when the next shot looks the other way.
+   const fresh=cue&&shot!==cue.start,ahead=ray.copy(target).sub(desired).setY(0).normalize(),facing=shift.copy(controls.target).sub(camera.position).setY(0).normalize(),cut=fresh&&ahead.dot(facing)<-.15;shot=cue?cue.start:null;
+   const jump=!initialized||cut||Math.abs(elapsed-lastElapsed)>500;
    // Travel with the car first and ease only the framing, or the camera trails and the car slides out of view.
    if(!cue&&riding&&!jump){shift.set(p.x-riding.x,0,p.z-riding.z);camera.position.add(shift);controls.target.add(shift);}riding=cue?null:{x:p.x,z:p.z};camera.position.lerp(desired,jump||reduced.matches?1:1-Math.exp(-delta/690));controls.target.lerp(target,jump||reduced.matches?1:1-Math.exp(-delta/530));camera.lookAt(controls.target);}
   initialized=true;lastElapsed=elapsed;updating=true;controls.update();updating=false;draw();
@@ -117,5 +128,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  const observer=new ResizeObserver(()=>{size();if(shown)render(lastFrame);});observer.observe(host);
  const lost=event=>{event.preventDefault();onError?.(new Error('WebGL context lost'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  size();camera.position.set(50,50,50);
+ // Prepare the spotlight's shaders early, so the lights dim without a hitch.
+ spot.visible=beam.visible=true;const warmed=renderer.compileAsync(scene,camera);spot.visible=beam.visible=false;warmed.catch(()=>{});
  return {render,zoom(factor){follow=false;camera.position.sub(controls.target).multiplyScalar(factor).clampLength(controls.minDistance,controls.maxDistance).add(controls.target);controls.update();render(lastFrame);onOrbit?.();},setVisible(value){shown=value;if(value){size();render(lastFrame);}},setCamera(mode){follow=mode==='follow';initialized=false;if(follow)render(lastFrame);else overview();},focus(side){follow=false;const site=procession.sites[side],look=site.loc(34,0),eye=site.loc(-22,132);controls.target.set(look[0],2,look[1]);camera.position.set(eye[0],96,eye[1]);if(camera.aspect<1.35)camera.position.sub(controls.target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(controls.target);controls.update();render(lastFrame);},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(cameraAnimation);observer.disconnect();controls.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const mat of Array.isArray(object.material)?object.material:object.material?[object.material]:[]){materials.add(mat);for(const value of Object.values(mat))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());renderer.dispose();renderer.domElement.remove();}};
 }

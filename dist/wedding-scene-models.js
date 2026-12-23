@@ -273,8 +273,8 @@ function titleSign(THREE, title, subtitle, width, height) {
   return result;
 }
 
-// Names and the wedding date on an arched board behind the groom's stage.
-function dateBackdrop(THREE) {
+// Names and the wedding date on an arched board behind each stage.
+function dateBackdrop(THREE, heading) {
   if (typeof document === 'undefined') return null;
   const radius = 3.95, bottom = 1.15, spring = 4, height = spring + radius - bottom, width = radius * 2;
   const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = Math.round(1024 * height / width);
@@ -286,7 +286,7 @@ function dateBackdrop(THREE) {
   context.beginPath(); context.moveTo(26, canvas.height); context.lineTo(26, y(spring)); context.arc(512, y(spring), 486, Math.PI, 0); context.lineTo(998, canvas.height); context.stroke();
   context.textAlign = 'center'; context.textBaseline = 'middle';
   const line = (text, at, font, color, limit) => { context.font = font; context.fillStyle = color; context.fillText(text, 512, y(at), limit * px); };
-  line('LỄ THÀNH HÔN', 6.78, '600 38px Georgia, "Times New Roman", serif', '#a17a3c', 3.2);
+  line(heading, 6.78, '600 38px Georgia, "Times New Roman", serif', '#a17a3c', 3.2);
   line('Hồng Sơn ♡ Lan Anh', 6.12, 'italic 600 66px Georgia, "Times New Roman", serif', '#7a2036', 4.7);
   line('23.01.2027', 5.3, 'bold 122px Georgia, "Times New Roman", serif', '#681d31', 5.7);
   line('THỨ BẢY · 16/12 NĂM BÍNH NGỌ', 4.55, '600 36px Georgia, "Times New Roman", serif', '#8a6431', 5.5);
@@ -321,6 +321,7 @@ export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
   mesh(venue, roof, palette.wine, [0, 9.1, -58], [32, 3.6, 11]);
   const windows = [];
   for (const x of [-11, -6.4, 6.4, 11]) for (const y of [3.2, 6.6]) {
+    if (brideSide && x === 11 && y < 5) continue;
     mesh(venue, box, palette.ivory, [x, y, -53.45], [2.7, 2.4, .15]);
     windows.push({ p: [x, y, -53.35], s: [2.3, 2, .04] });
     mesh(venue, box, palette.gold, [x, y, -53.3], [.065, 2.05, .04]);
@@ -352,7 +353,23 @@ export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
     mesh(venue, sphere, palette.rose, [x + .2, 3.45, -38.1], [.34, .3, .34]);
   }
 
-  if (!brideSide) { const board = dateBackdrop(THREE); if (board) { board.position.z = -46.08; venue.add(board); } }
+  const board = dateBackdrop(THREE, heading); if (board) { board.position.z = -46.08; venue.add(board); }
+  if (brideSide) {
+    // The bride's own door beside the stage, with a carpet round to the steps.
+    const x = layout.brideDoor, frame = [];
+    mesh(venue, box, palette.gold, [x, 2.75, -53.46], [4.7, 5, .1]);
+    mesh(venue, box, material('#4a2a2c'), [x, 2.65, -53.4], [4.1, 4.7, .12]);
+    for (const dx of [-2.3, 2.3]) for (let i = 0; i < 7; i++) frame.push([x + dx + Math.sin(i * 2.4) * .16, .9 + i * .66, -53.1, .44]);
+    for (let i = 0; i < 6; i++) frame.push([x - 1.75 + i * .7, 5.25 + Math.sin(i / 5 * Math.PI) * .22, -53.1, .46]);
+    mesh(venue, box, palette.wine, [x, .37, -45], [4, .28, 16.8]);
+    mesh(venue, box, palette.wine, [(2.8 + x + 2) / 2, .37, -34.9], [x + 2 - 2.8, .28, 3.4]);
+    for (const dx of [-1.95, 1.95]) mesh(venue, box, palette.gold, [x + dx, .5, -45], [.09, .06, 16.8]);
+    for (const z of [-50.5, -46.5, -42.5, -38.5]) {
+      mesh(venue, cylinder, palette.gold, [x + 2.7, 1.3, z], [.07, 1.7, .07]);
+      for (let i = 0; i < 3; i++) frame.push([x + 2.7 + Math.cos(i * 2.1) * .3, 2.2 + Math.sin(i * 2.1) * .26, z + .1, .4]);
+    }
+    flowers(venue, frame);
+  }
 
   // A sheer canopy: the shape reads from afar while tables and guests stay visible.
   const sheer = material('#fff6e6', { transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide });
@@ -539,7 +556,7 @@ export function createWalker(THREE,{kind='guest',family=0}={}) {
  mesh(upper,sphere,palette.hair,[0,1.02,-.035],[.29,.32,.26]);
  mesh(upper,sphere,palette.skin,[0,.98,.065],[.24,.27,.24]);
  const legs=[],arms=[];
- for(const x of [-.15,.15]){const leg=new THREE.Group();leg.position.set(x,.94,0);mesh(leg,rounded,groom?palette.dark:cloth,[0,-.43,0],[.22,.86,.24]);mesh(leg,rounded,palette.dark,[0,-.85,.07],[.24,.13,.4]);person.add(leg);legs.push(leg);}
+ for(const x of [-.15,.15]){const leg=new THREE.Group();leg.position.set(x,.94,0);mesh(leg,rounded,groom?palette.dark:cloth,[0,-.43,0],[.22,.86,.24]);mesh(leg,rounded,bride?palette.ivory:palette.dark,[0,-.85,.07],[.24,.13,.4]);person.add(leg);legs.push(leg);}
  for(const x of [-.37,.37]){const arm=new THREE.Group();arm.position.set(x*.92,.57,0);mesh(arm,rounded,cloth,[0,-.32,.02],[.16,.72,.19]);mesh(arm,sphere,palette.skin,[0,-.7,.04],[.13,.16,.13]);upper.add(arm);arms.push(arm);}
  if(bride){mesh(person,cone,palette.ivory,[0,.65,0],[.58,1.18,.58]);mesh(upper,sphere,palette.ivory,[0,.7,-.18],[.36,.66,.15]);}
  if(groom){mesh(upper,rounded,palette.white,[0,.44,.18],[.17,.37,.02]);mesh(upper,rounded,palette.wine,[0,.54,.2],[.23,.07,.03]);}
@@ -549,6 +566,67 @@ export function createWalker(THREE,{kind='guest',family=0}={}) {
  person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);
  person.userData.gesture=(raise=0,bow=0,drink=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>{arm.rotation.set(-1.35*raise*(i?1-drink*.9:1),0,(i?1:-1)*(.12-Math.min(1,raise)*(.4+(i?-.4:.3)*drink)));arm.scale.y=1-(i?0:drink)*.33;});if(bouquet)bouquet.visible=raise<.05;};
  person.userData.gesture();return person;
+}
+
+// The bride's train and long veil, draped along the spine the choreography provides.
+// Sizes are in scene units; the walker underneath keeps its plain short dress.
+export function createGown(THREE) {
+  const { material, palette, sphere } = library(THREE), group = new THREE.Group(), ACROSS = 12;
+  const sheet = (rows, mat) => {
+    const geometry = new THREE.BufferGeometry(), index = [], width = ACROSS + 1;
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(rows * width * 3), 3));
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < ACROSS; c++) { const n = r * width + c; index.push(n, n + width, n + 1, n + 1, n + width, n + width + 1); }
+    geometry.setIndex(index);
+    const item = new THREE.Mesh(geometry, mat); item.frustumCulled = false; group.add(item);
+    return { item, rows, position: geometry.attributes.position };
+  };
+  const FLOOR_ROWS = 13;
+  // [distance behind her, height, half width] from the waist or the crown down to the floor.
+  const skirt = [[.3, 1.72, .24], [.52, 1.15, .5], [.78, .5, .8]], fall = [[.3, 3.05, .26], [.52, 2.45, .46], [.66, 1.75, .62], [.86, 1, .78], [1.2, .42, .9]];
+  const train = sheet(skirt.length + FLOOR_ROWS, material('#fdf4e6', { side: THREE.DoubleSide, roughness: .62 }));
+  const veil = sheet(fall.length + FLOOR_ROWS, material('#ffffff', { side: THREE.DoubleSide, transparent: true, opacity: .4, depthWrite: false, roughness: .5 }));
+  veil.item.renderOrder = 3;
+  // Lace scallops along the hem of the train.
+  const EDGE = FLOOR_ROWS * 2 + ACROSS * 2 - 1, lace = new THREE.InstancedMesh(sphere, palette.white, EDGE), bead = new THREE.Object3D(); lace.frustumCulled = false; group.add(lace);
+  function at(gown, distance) {
+    const step = gown.length / (gown.spine.length - 1), n = Math.max(0, Math.min(gown.spine.length - 1.001, distance / step)), i = Math.floor(n), k = n - i, a = gown.spine[i], b = gown.spine[i + 1];
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, angle: a.angle + (b.angle - a.angle) * k };
+  }
+  const point = [0, 0, 0];
+  function edge(gown, distance, side, half, height, onFloor, fold, lean) {
+    const p = at(gown, distance), cos = Math.cos(p.angle), sin = Math.sin(p.angle);
+    point[0] = p.x + cos * side * half + sin * lean; point[2] = p.z - sin * side * half + cos * lean;
+    point[1] = (onFloor ? p.y : gown.y) + height + fold;
+    return point;
+  }
+  function drape(sheet, gown, profile, reach, narrow, wide, lift, folds) {
+    const start = profile.at(-1)[0] + .22, width = ACROSS + 1;
+    for (let r = 0; r < sheet.rows; r++) {
+      const hanging = r < profile.length, k = hanging ? 0 : (r - profile.length) / (FLOOR_ROWS - 1);
+      for (let c = 0; c < width; c++) {
+        const side = c / ACROSS * 2 - 1, ripple = Math.sin(c * 2.1 + r * .22) * folds;
+        let distance, half, height, lean = 0;
+        if (hanging) { [distance, height, half] = profile[r]; distance -= side * side * half * .42; lean = Math.sin(gown.bow) * height * .55; }
+        else { distance = start + (reach - start) * k * (1 - side * side * .2 * k); half = narrow + (wide - narrow) * Math.sin(k * Math.PI / 2); height = lift; }
+        const p = edge(gown, Math.max(0, distance), side, half, height, !hanging, (hanging ? .35 : 1 - .5 * k) * (ripple + folds), lean);
+        sheet.position.setXYZ(r * width + c, p[0], p[1], p[2]);
+      }
+    }
+    sheet.position.needsUpdate = true; sheet.item.geometry.computeVertexNormals();
+  }
+  function update(gown) {
+    group.visible = Boolean(gown && gown.train > .04);
+    if (!group.visible) return;
+    const share = gown.train, spread = .55 + .45 * share;
+    drape(train, gown, skirt, 1.05 + (gown.length - .3 - 1.05) * share, .86, 1.62 * spread, .05, .05);
+    drape(veil, gown, fall, 1.5 + (gown.length - 1.5) * share, .8, 1.2 * spread, .2, .035);
+    const width = ACROSS + 1, first = skirt.length, last = train.rows - 1, p = train.position; let n = 0;
+    const put = (x, y, z, size) => { bead.position.set(x, y + .02, z); bead.scale.set(size, size * .5, size); bead.updateMatrix(); lace.setMatrixAt(n++, bead.matrix); };
+    for (let r = first; r <= last; r++) for (const c of [0, ACROSS]) put(p.getX(r * width + c), p.getY(r * width + c), p.getZ(r * width + c), .1);
+    for (let c = 1; c < ACROSS * 2; c++) { const a = last * width + (c >> 1), b = a + (c & 1); put((p.getX(a) + p.getX(b)) / 2, (p.getY(a) + p.getY(b)) / 2, (p.getZ(a) + p.getZ(b)) / 2, .1); }
+    lace.count = n; lace.instanceMatrix.needsUpdate = true;
+  }
+  return { group, update };
 }
 
 // Champagne tower and piggy bank on the groom's stage, with everything that moves during
