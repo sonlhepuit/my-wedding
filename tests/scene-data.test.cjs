@@ -24,25 +24,33 @@ test('illustrated scene generation is deterministic and keeps buildings clear of
     const scene = JSON.parse(text);
     assert.equal(scene.version, 1);
     assert.equal(scene.illustration, true);
-    assert.equal(scene.sceneScale, 0.15);
-    assert.ok(scene.buildings.length >= 50 && scene.buildings.length <= 80);
-    assert.ok(scene.trees.length >= 70 && scene.trees.length <= 120);
+    assert.equal(scene.sceneScale, 0.3);
+    assert.ok(scene.buildings.length >= 90 && scene.buildings.length <= 130);
+    assert.ok(scene.trees.length >= 150 && scene.trees.length <= 220);
     const routes = Object.values(scene.routes);
     const roadDistance = point => Math.min(...routes.flatMap(route => route.slice(1).map((end, index) => segmentDistance(point, route[index], end))));
     for (const building of scene.buildings) {
       const radius = Math.hypot(building.width, building.depth) / 2 * 0.7 / scene.sceneScale;
-      assert.ok(roadDistance(building.position) >= 100 + radius - 0.02, 'building footprint must keep clear of the exaggerated diorama road');
+      assert.ok(roadDistance(building.position) * scene.sceneScale >= 13 + radius * scene.sceneScale - 0.02, 'building footprint must keep clear of the exaggerated diorama road');
       assert.ok(building.height <= 13, 'rural scene must stay low rise');
-      for (const home of Object.values(scene.homes)) assert.ok(distance(building.position, home.position) >= 200 + radius - 0.02);
+      for (const home of Object.values(scene.homes)) assert.ok(distance(building.position, home.position) * scene.sceneScale >= 45);
     }
     for (const tree of scene.trees) {
-      assert.ok(roadDistance(tree.position) >= 65);
-      for (const home of Object.values(scene.homes)) assert.ok(distance(tree.position, home.position) >= 200);
+      assert.ok(roadDistance(tree.position) * scene.sceneScale >= 11.4);
+      for (const home of Object.values(scene.homes)) assert.ok(distance(tree.position, home.position) * scene.sceneScale >= 45);
     }
     assert.equal(scene.homes.groom.title, 'LỄ THÀNH HÔN');
     assert.equal(scene.homes.bride.title, 'LỄ VU QUY');
-    assert.ok(Math.abs(distance(scene.routes.out[0], scene.homes.groom.position) - 230) < 0.02);
-    assert.ok(Math.abs(distance(scene.routes.out.at(-1), scene.homes.bride.position) - 230) < 0.02);
+    // Twice the earlier 470-unit drive, dead straight for 100 units either side of both gates.
+    const length = scene.routes.out.slice(1).reduce((sum, point, i) => sum + distance(scene.routes.out[i], point), 0) * scene.sceneScale - 300;
+    assert.ok(length > 850, `drive is only ${length} units`);
+    for (const home of Object.values(scene.homes)) {
+      const c = Math.cos(home.rotation), s = Math.sin(home.rotation);
+      for (const x of [-100, -50, 0, 50, 100]) {
+        const point = [home.position[0] + (c * x + s * 46) / scene.sceneScale, home.position[1] + (-s * x + c * 46) / scene.sceneScale];
+        assert.ok(roadDistance(point) * scene.sceneScale < 0.05, 'road bends in front of a home');
+      }
+    }
     assert.deepEqual(scene.routes.back[0], scene.routes.out.at(-1));
     assert.ok(scene.routes.out.every(point => point.every(Number.isFinite)));
     assert.ok(scene.origin[0] > 20 && scene.origin[0] < 21);

@@ -15,9 +15,18 @@ import random
 
 ROOT = Path(__file__).resolve().parents[1]
 SEED = 20261222
-SCENE_SCALE = 0.15
+# Route metres to scene units. The route shape is kept; only its length on the diorama grows.
+SCENE_SCALE = 0.3
 BUILDING_SCALE = 0.7
 TREE_SCALE = 0.7
+# Scene units. Each site has a straight road; u runs along it towards the car park,
+# z runs from the road (HOME_OFFSET) back to the marquee gate, stage and house.
+HOME_OFFSET = 46
+ROAD_BEYOND = 150
+EVENT_AREA = {'u': (-45, 146), 'z': (-82, 78)}
+ROAD_CLEARANCE = 13
+CORNER_RADIUS = 20
+BUILDING_COUNT, TREE_COUNT = 110, 190
 GEO_HOMES = {
     'groom': [20.191528, 106.280546],
     'bride': [20.170797, 106.266756],
@@ -44,16 +53,66 @@ def rounded(point):
     return [round(value, 3) for value in point]
 
 
+def simplify(points, tolerance):
+    """Drop GPS jitter while keeping the real bends (Douglas-Peucker)."""
+    if len(points) < 3:
+        return points
+    index = max(range(1, len(points) - 1), key=lambda i: segment_distance(points[i], points[0], points[-1]))
+    if segment_distance(points[index], points[0], points[-1]) <= tolerance:
+        return [points[0], points[-1]]
+    return simplify(points[:index + 1], tolerance)[:-1] + simplify(points[index:], tolerance)
+
+
+def round_corners(points, radius):
+    result = [points[0]]
+    for before, corner, after in zip(points, points[1:], points[2:]):
+        reach = min(radius, distance(before, corner) * 0.48, distance(corner, after) * 0.48)
+        start = [corner[k] + (before[k] - corner[k]) * reach / distance(before, corner) for k in (0, 1)]
+        end = [corner[k] + (after[k] - corner[k]) * reach / distance(corner, after) for k in (0, 1)]
+        for step in range(13):
+            t = step / 12
+            result.append([(1 - t) ** 2 * start[k] + 2 * (1 - t) * t * corner[k] + t * t * end[k] for k in (0, 1)])
+    return result + [points[-1]]
+
+
+def site_coordinates(home, side, point):
+    """Return scene-unit (u, z); the bride's site mirrors the groom's."""
+    dx, dz = ((point[k] - home['position'][k]) * SCENE_SCALE for k in (0, 1))
+    c, s = math.cos(home['rotation']), math.sin(home['rotation'])
+    return [(dx * c - dz * s) * (1 if side == 'groom' else -1), dx * s + dz * c]
+
+
+def in_event_area(homes, point, radius=0):
+    for side, home in homes.items():
+        u, z = site_coordinates(home, side, point)
+        if EVENT_AREA['u'][0] - radius < u < EVENT_AREA['u'][1] + radius and EVENT_AREA['z'][0] - radius < z < EVENT_AREA['z'][1] + radius:
+            return True
+    return False
+
+
 def generate_scene():
     source = json.loads((ROOT / 'dist/wedding-route.json').read_text())
     origin = [sum(home[index] for home in GEO_HOMES.values()) / 2 for index in (0, 1)]
     longitude_scale = 111320 * math.cos(math.radians(origin[0]))
 
     def local(coords):
-        return rounded([(coords[1] - origin[1]) * longitude_scale, (origin[0] - coords[0]) * 111320])
+        return [(coords[1] - origin[1]) * longitude_scale, (origin[0] - coords[0]) * 111320]
 
-    routes = {key: [local(point) for point in source[key]['points']] for key in ('out', 'back')}
-    points = routes['out']
+    gps = [local(point) for point in source['out']['points']]
+    lengths = [0]
+    for start, end in zip(gps, gps[1:]):
+        lengths.append(lengths[-1] + distance(start, end))
+    # The real road is almost straight for ~430 m outside both homes. Make it exactly
+    # straight there, and continue it past each home so the whole convoy can line up.
+    middle = simplify([point for point, along in zip(gps, lengths) if 440 < along < lengths[-1] - 490], 14)
+    ends = {}
+    for key, gate, bend in (('groom', gps[0], middle[0]), ('bride', gps[-1], middle[-1])):
+        length = distance(gate, bend)
+        away = [(gate[k] - bend[k]) / length for k in (0, 1)]
+        ends[key] = (gate, away, [gate[k] + away[k] * ROAD_BEYOND / SCENE_SCALE for k in (0, 1)])
+    route = round_corners([ends['groom'][2], *middle, ends['bride'][2]], CORNER_RADIUS / SCENE_SCALE)
+    points = [rounded(point) for point in route]
+    routes = {'out': points, 'back': points[::-1]}
     lengths = [0]
     for start, end in zip(points, points[1:]):
         lengths.append(lengths[-1] + distance(start, end))
@@ -66,40 +125,37 @@ def generate_scene():
         return [start[0] + dx * (along - lengths[index]), start[1] + dz * (along - lengths[index])], [dx, dz]
 
     homes = {}
-    for key, endpoint, near in [('groom', points[0], points[1]), ('bride', points[-1], points[-2])]:
-        angle = math.atan2(near[1] - endpoint[1], near[0] - endpoint[0]) + math.pi / 2
-        candidates = ([endpoint[0] + math.cos(angle + offset) * 230, endpoint[1] + math.sin(angle + offset) * 230]
-                      for offset in ((math.pi, 0, math.pi * 3 / 4, -math.pi * 3 / 4, math.pi / 4, -math.pi / 4) if key == 'bride' else (0, math.pi, math.pi / 4, -math.pi / 4, math.pi * 3 / 4, -math.pi * 3 / 4)))
-        position = next((candidate for candidate in candidates if road_distance(candidate, routes) >= 200), None)
-        if position is None:
-            raise ValueError('No clear illustrated venue position near ' + key)
+    for key, (gate, away, _) in ends.items():
+        # Both houses stand on the right-hand side of the outbound lane.
+        travel = away if key == 'bride' else [-away[0], -away[1]]
+        right = [-travel[1], travel[0]]
         homes[key] = {
-            'position': rounded(position),
+            'position': rounded([gate[k] + right[k] * HOME_OFFSET / SCENE_SCALE for k in (0, 1)]),
             'title': 'LỄ THÀNH HÔN' if key == 'groom' else 'LỄ VU QUY',
-            'rotation': round(math.atan2(endpoint[0] - position[0], endpoint[1] - position[1]), 6),
+            'rotation': round(math.atan2(-right[0], -right[1]), 6),
             'geographicPosition': GEO_HOMES[key],
-            'routeEndpoint': endpoint,
+            'routeEndpoint': rounded(gate),
         }
 
     rng = random.Random(SEED)
     buildings, trees = [], []
 
     def candidate_position():
-        center, tangent = sample(rng.uniform(24, lengths[-1] - 24))
-        offset = rng.uniform(112, 330) * rng.choice((-1, 1))
+        center, tangent = sample(rng.uniform(0, lengths[-1]))
+        offset = rng.uniform(14, 85) / SCENE_SCALE * rng.choice((-1, 1))
         return [center[0] - tangent[1] * offset, center[1] + tangent[0] * offset], tangent
 
-    for _ in range(20000):
-        if len(buildings) == 68:
+    for _ in range(40000):
+        if len(buildings) == BUILDING_COUNT:
             break
         position, tangent = candidate_position()
         width, depth, height = rng.uniform(11, 20), rng.uniform(12, 25), rng.uniform(4.5, 11)
         radius = math.hypot(width, depth) / 2 * BUILDING_SCALE / SCENE_SCALE
-        if road_distance(position, routes) < 100 + radius:
+        if road_distance(position, routes) < ROAD_CLEARANCE / SCENE_SCALE + radius:
             continue
-        if any(distance(position, home['position']) < 200 + radius for home in homes.values()):
+        if in_event_area(homes, position, radius * SCENE_SCALE):
             continue
-        if any(distance(position, other['position']) < radius + math.hypot(other['width'], other['depth']) / 2 * BUILDING_SCALE / SCENE_SCALE + 12 for other in buildings):
+        if any(distance(position, other['position']) < radius + math.hypot(other['width'], other['depth']) / 2 * BUILDING_SCALE / SCENE_SCALE + 6 for other in buildings):
             continue
         buildings.append({
             'position': rounded(position), 'width': round(width, 2), 'depth': round(depth, 2),
@@ -107,24 +163,24 @@ def generate_scene():
             'rotation': round(math.atan2(tangent[0], tangent[1]) + rng.uniform(-0.09, 0.09), 6),
         })
 
-    for _ in range(20000):
-        if len(trees) == 96:
+    for _ in range(40000):
+        if len(trees) == TREE_COUNT:
             break
         position, _ = candidate_position()
-        if road_distance(position, routes) < 65.01:
+        if road_distance(position, routes) < (ROAD_CLEARANCE - 1.5) / SCENE_SCALE:
             continue
-        if any(distance(position, home['position']) < 200.01 for home in homes.values()):
+        if in_event_area(homes, position, 2):
             continue
-        if any(distance(position, building['position']) < math.hypot(building['width'], building['depth']) / 2 * BUILDING_SCALE / SCENE_SCALE + 25 for building in buildings):
+        if any(distance(position, building['position']) < math.hypot(building['width'], building['depth']) / 2 * BUILDING_SCALE / SCENE_SCALE + 8 for building in buildings):
             continue
-        if any(distance(position, tree['position']) < 34 for tree in trees):
+        if any(distance(position, tree['position']) < 17 for tree in trees):
             continue
         trees.append({'position': rounded(position), 'scale': round(rng.uniform(0.85, 1.65), 3)})
 
     extents = [(point, 0) for route in routes.values() for point in route]
     # Renderer intentionally exaggerates models relative to the true GPS line.
     # Bounds include their rendered footprints converted back to route meters.
-    extents += [(home['position'], 27 / SCENE_SCALE) for home in homes.values()]
+    extents += [(home['position'], 150 / SCENE_SCALE) for home in homes.values()]
     extents += [(building['position'], math.hypot(building['width'], building['depth']) / 2 * BUILDING_SCALE / SCENE_SCALE) for building in buildings]
     extents += [(tree['position'], 5 * tree['scale'] * TREE_SCALE / SCENE_SCALE) for tree in trees]
     bounds = {
@@ -151,18 +207,22 @@ def validate_scene(scene):
         return not isinstance(value, (int, float)) or math.isfinite(value)
 
     assert finite_values(scene), 'Scene must have finite coordinates and dimensions'
-    assert len(scene['buildings']) == 68 and len(scene['trees']) == 96, 'Unable to place enough clear scenery'
+    assert len(scene['buildings']) == BUILDING_COUNT and len(scene['trees']) == TREE_COUNT, 'Unable to place enough clear scenery'
     routes, homes = scene['routes'], scene['homes']
-    for key, endpoint in [('groom', routes['out'][0]), ('bride', routes['out'][-1])]:
-        assert abs(distance(homes[key]['position'], endpoint) - 230) < 0.02, 'Illustrated venue must remain 230 m from route endpoint'
-        assert road_distance(homes[key]['position'], routes) >= 199.99, 'Exaggerated venue footprint must keep road clear'
+    for key, home in homes.items():
+        assert abs(distance(home['position'], home['routeEndpoint']) * SCENE_SCALE - HOME_OFFSET) < 0.02, 'Venue must keep its forecourt depth'
+        for u in (-100, 0, ROAD_BEYOND - 1):
+            c, s = math.cos(home['rotation']), math.sin(home['rotation'])
+            x = u * (1 if key == 'groom' else -1)
+            on_road = [home['position'][0] + (c * x + s * HOME_OFFSET) / SCENE_SCALE, home['position'][1] + (-s * x + c * HOME_OFFSET) / SCENE_SCALE]
+            assert road_distance(on_road, routes) * SCENE_SCALE < 0.05, 'Road must stay straight in front of ' + key
     for building in scene['buildings']:
         radius = math.hypot(building['width'], building['depth']) / 2 * BUILDING_SCALE / SCENE_SCALE
-        assert road_distance(building['position'], routes) >= 100 + radius - 0.02, 'Building overlaps road clearance'
-        assert all(distance(building['position'], home['position']) >= 200 + radius - 0.02 for home in homes.values()), 'Building overlaps venue clearing'
+        assert road_distance(building['position'], routes) >= ROAD_CLEARANCE / SCENE_SCALE + radius - 0.02, 'Building overlaps road clearance'
+        assert not in_event_area(homes, building['position'], radius * SCENE_SCALE - 0.02), 'Building overlaps event area'
     for tree in scene['trees']:
-        assert road_distance(tree['position'], routes) >= 65, 'Tree overlaps road clearance'
-        assert all(distance(tree['position'], home['position']) >= 200 for home in homes.values()), 'Tree overlaps venue clearing'
+        assert road_distance(tree['position'], routes) >= (ROAD_CLEARANCE - 1.5) / SCENE_SCALE - 0.02, 'Tree overlaps road clearance'
+        assert not in_event_area(homes, tree['position']), 'Tree overlaps event area'
 
 
 if __name__ == '__main__':

@@ -211,8 +211,9 @@ export function createVehicle(THREE, { kind = 'wedding', color } = {}) {
     car.add(wheel); wheels.push(wheel);
   }
   const groom = passenger(THREE, false), bride = passenger(THREE, true);
-  groom.position.set(-.43, 1.3, -.24);
-  bride.position.set(.43, 1.3, -.24);
+  // Vehicles face +Z, so +X is the left-hand seat: the groom sits on the left.
+  groom.position.set(.43, 1.3, -.24);
+  bride.position.set(-.43, 1.3, -.24);
   car.add(groom, bride);
   groom.visible = wedding;
   bride.visible = false;
@@ -271,95 +272,175 @@ function titleSign(THREE, title, subtitle, width, height) {
   return result;
 }
 
-export function createVenue(THREE, { side = 'groom', title } = {}) {
+export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
   const { mesh, box, rounded, sphere, cylinder, roof, palette, material, flowers, beam, instances, geometry, compact } = library(THREE);
   const venue = new THREE.Group();
   const brideSide = side === 'bride' || side === 'Nhà gái';
   const heading = title || (brideSide ? 'LỄ VU QUY' : 'LỄ THÀNH HÔN');
+  const gate = layout.gate, back = -46.5, length = gate - back, middle = (gate + back) / 2, half = 20.5;
   venue.name = heading;
-  mesh(venue, rounded, palette.paving, [0, .16, 0], [42, .3, 28]);
-  mesh(venue, rounded, palette.ivory, [0, .35, 1.5], [38, .25, 23]);
-  mesh(venue, box, palette.wine, [0, .51, 4], [5.5, .04, 22]);
-  mesh(venue, box, palette.gold, [-2.83, .54, 4], [.07, .025, 22]);
-  mesh(venue, box, palette.gold, [2.83, .54, 4], [.07, .025, 22]);
+  mesh(venue, box, palette.paving, [0, .13, middle - 5], [48, .26, length + 16]);
+  mesh(venue, box, palette.ivory, [0, .33, middle], [half * 2, .3, length]);
+  // One continuous carpet from the forecourt to the stage.
+  const carpetEnd = layout.road - 9, carpetStart = layout.stageFront;
+  mesh(venue, box, palette.wine, [0, .49, (gate + carpetStart) / 2], [5.6, .04, gate - carpetStart]);
+  mesh(venue, box, palette.wine, [0, .25, (gate + carpetEnd) / 2], [5.6, .06, carpetEnd - gate]);
+  for (const x of [-2.86, 2.86]) mesh(venue, box, palette.gold, [x, .5, (gate + carpetStart) / 2], [.1, .05, gate - carpetStart]);
 
-  // The family house anchors the marquee, instead of leaving a disconnected tent.
-  mesh(venue, rounded, material(brideSide ? '#f0dbc9' : '#e6ddc6'), [0, 4.35, -9], [25, 8, 7.5]);
-  mesh(venue, roof, palette.wine, [0, 8.35, -9], [27, 3.4, 9]);
+  // The family house stands behind the stage; its open door leads straight onto it.
+  mesh(venue, box, material(brideSide ? '#f0dbc9' : '#e6ddc6'), [0, 4.6, -58], [30, 9, 9]);
+  mesh(venue, roof, palette.wine, [0, 9.1, -58], [32, 3.6, 11]);
   const windows = [];
-  for (const x of [-8.6, -4.4, 4.4, 8.6]) for (const y of [3.3, 6.4]) {
-    mesh(venue, rounded, palette.ivory, [x, y, -5.18], [2.5, 2.3, .15]);
-    windows.push({ p: [x, y, -5.07], s: [2.12, 1.9, .04] });
-    mesh(venue, box, palette.gold, [x, y, -5.02], [.065, 1.96, .04]);
-    mesh(venue, box, palette.gold, [x, y, -5.02], [2.16, .065, .04]);
+  for (const x of [-11, -6.4, 6.4, 11]) for (const y of [3.2, 6.6]) {
+    mesh(venue, box, palette.ivory, [x, y, -53.45], [2.7, 2.4, .15]);
+    windows.push({ p: [x, y, -53.35], s: [2.3, 2, .04] });
+    mesh(venue, box, palette.gold, [x, y, -53.3], [.065, 2.05, .04]);
   }
   instances(venue, box, palette.glass, windows);
-  mesh(venue, rounded, palette.wine, [0, 2.3, -5.13], [3, 4.3, .17]);
-  mesh(venue, rounded, palette.gold, [0, 4.35, -5.02], [3.2, .12, .17]);
+  mesh(venue, box, palette.gold, [0, 2.9, -53.46], [5.4, 5.2, .1]);
+  mesh(venue, box, material('#4a2a2c'), [0, 2.75, -53.4], [4.7, 4.8, .12]);
+  for (const x of [-2.75, 2.75]) mesh(venue, box, palette.wine, [x, 2.75, -52.4], [.12, 4.8, 2]);
 
-  // High ivory canopy, supported by slim columns with gathered wine drapes.
-  mesh(venue, roof, palette.ivory, [0, 7.4, 1.6], [39, 4.1, 22.8]);
-  for (const x of [-18.4, 18.4]) {
-    mesh(venue, box, palette.wine, [x, 7.36, 1.6], [.22, .5, 23]);
-    for (const z of [-8.3, -1.5, 5.2, 11.5]) {
-      mesh(venue, cylinder, palette.ivory, [x, 3.8, z], [.18, 6.6, .18]);
-      mesh(venue, cylinder, palette.gold, [x, .9, z], [.4, .75, .4]);
-      mesh(venue, rounded, palette.wine, [x, 4.7, z], [.92, 5.2, .8]);
-      mesh(venue, rounded, palette.gold, [x, 3.15, z], [1.03, .22, .9]);
-      mesh(venue, sphere, palette.ivory, [x, 7.15, z], [.75, .25, .55]);
+  // Stage, open at the centre so the bride can walk through the floral arch.
+  mesh(venue, box, palette.wine, [0, .75, -42], [18, .8, 10]);
+  mesh(venue, box, palette.gold, [0, 1.13, -36.96], [18.1, .1, .12]);
+  mesh(venue, box, palette.wine, [0, .62, -36.4], [6, .34, 1.1]);
+  const stageArch = geometry('stage-arch', () => new THREE.TorusGeometry(1, .035, 6, 40, Math.PI));
+  mesh(venue, stageArch, palette.gold, [0, 4, -46], [4.1, 4.1, 3]);
+  for (const x of [-4.1, 4.1]) mesh(venue, cylinder, palette.gold, [x, 2.55, -46], [.14, 2.9, .14]);
+  const stageFlowers = [];
+  for (let i = 0; i < 17; i++) { const t = i / 16 * Math.PI; stageFlowers.push([Math.cos(t) * 4.1, 4 + Math.sin(t) * 4.1, -45.8, .5 + (i % 3) * .08]); }
+  for (const x of [-4.1, 4.1]) for (let i = 0; i < 4; i++) stageFlowers.push([x + Math.sin(i * 2.4) * .35, 1.5 + i * .65, -45.75, .5]);
+  for (const x of [-6.6, 6.6]) {
+    mesh(venue, box, palette.ivory, [x, 3.9, -46.2], [4, 5.4, .14]);
+    mesh(venue, box, palette.gold, [x, 6.65, -46.15], [4.15, .12, .2]);
+    for (const dx of [-1.3, 0, 1.3]) stageFlowers.push([x + dx, 1.55, -45.7, .48]);
+  }
+  flowers(venue, stageFlowers);
+  for (const x of [-8.2, 8.2]) {
+    mesh(venue, cylinder, palette.gold, [x, 2.1, -38.4], [.09, 1.9, .09]);
+    mesh(venue, sphere, palette.white, [x, 3.2, -38.4], [.62, .5, .62]);
+    mesh(venue, sphere, palette.rose, [x + .2, 3.45, -38.1], [.34, .3, .34]);
+  }
+
+  // A sheer canopy: the shape reads from afar while tables and guests stay visible.
+  const sheer = material('#fff6e6', { transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide });
+  const canopy = mesh(venue, roof, sheer, [0, 7.6, middle], [half * 2 + 1.2, 4.2, length + 1]);
+  canopy.castShadow = false; canopy.renderOrder = 4;
+  const bays = 8;
+  for (let i = 0; i <= bays; i++) {
+    const z = back + length * i / bays, end = i === 0 || i === bays;
+    beam(venue, [-half, 7.55, z], [0, 11.75, z], end ? .13 : .07, end ? palette.gold : palette.ivory);
+    beam(venue, [0, 11.75, z], [half, 7.55, z], end ? .13 : .07, end ? palette.gold : palette.ivory);
+    for (const x of [-half, half]) {
+      mesh(venue, cylinder, palette.ivory, [x, 4, z], [.18, 7.2, .18]);
+      mesh(venue, box, palette.wine, [x, 5.4, z], [.75, 4.2, .75]);
+      mesh(venue, box, palette.gold, [x, 3.6, z], [.88, .22, .88]);
+      mesh(venue, sphere, palette.ivory, [x, 7.4, z], [.7, .25, .55]);
     }
   }
-  for (const z of [-9.8, 13]) {
-    beam(venue, [-19.5, 7.4, z], [0, 11.5, z], .13, palette.gold);
-    beam(venue, [0, 11.5, z], [19.5, 7.4, z], .13, palette.gold);
-  }
-  mesh(venue, rounded, palette.wine, [0, 7.35, 13.05], [38.6, .8, .3]);
-  mesh(venue, rounded, palette.gold, [0, 7.78, 13.05], [38.9, .12, .36]);
+  for (const x of [-half, half]) mesh(venue, box, palette.wine, [x, 7.4, middle], [.2, .55, length]);
+  beam(venue, [0, 11.75, back], [0, 11.75, gate], .1, palette.gold);
+  mesh(venue, box, palette.wine, [0, 7.5, gate + .05], [half * 2 + .6, .8, .3]);
+  mesh(venue, box, palette.gold, [0, 7.93, gate + .05], [half * 2 + .9, .12, .36]);
   // The sign sits above the opening and faces approaching guests (+Z).
-  const sign = titleSign(THREE, heading, brideSide ? 'TƯ GIA NHÀ GÁI' : 'TƯ GIA NHÀ TRAI', 22.5, 4);
-  if (sign) { sign.position.set(0, 8.7, 13.3); venue.add(sign); }
+  const sign = titleSign(THREE, heading, brideSide ? 'TƯ GIA NHÀ GÁI' : 'TƯ GIA NHÀ TRAI', 22.5, 4.4);
+  if (sign) {
+    sign.material.side = THREE.FrontSide;
+    sign.position.set(0, 9.4, gate + .35);
+    const inside = new THREE.Mesh(sign.geometry, sign.material);
+    inside.position.set(0, 9.4, gate - .35); inside.rotation.y = Math.PI;
+    venue.add(sign, inside);
+  }
 
   // Floral gate: two generous arrangements with a light garland across the arch.
   const arch = geometry('portal-arch', () => new THREE.TorusGeometry(1, .026, 5, 32, Math.PI));
-  mesh(venue, arch, palette.deepGreen, [0, 3.1, 13.7], [11.3, 3.05, 1]);
-  for (const x of [-11.3, 11.3]) {
-    mesh(venue, cylinder, palette.gold, [x, 2.1, 13.7], [.13, 3.2, .13]);
-    mesh(venue, rounded, palette.ivory, [x, .85, 13.7], [1.7, .7, 1.7]);
-  }
+  mesh(venue, arch, palette.deepGreen, [0, 3.1, gate + .7], [11.3, 3.05, 1]);
   const floral = [];
   for (let i = 0; i < 19; i++) {
     const t = i / 18 * Math.PI;
-    floral.push([Math.cos(t) * 11.3, 3.1 + Math.sin(t) * 3.05, 13.78, .44 + (i % 3) * .065]);
+    floral.push([Math.cos(t) * 11.3, 3.1 + Math.sin(t) * 3.05, gate + .78, .44 + (i % 3) * .065]);
   }
-  for (const x of [-11.3, 11.3]) for (let i = 0; i < 6; i++) {
-    floral.push([x + Math.sin(i * 2.4) * .45, 1.6 + i * .42, 13.87, .56]);
+  for (const x of [-11.3, 11.3]) {
+    mesh(venue, cylinder, palette.gold, [x, 2.1, gate + .7], [.13, 3.2, .13]);
+    mesh(venue, box, palette.ivory, [x, .85, gate + .7], [1.7, .9, 1.7]);
+    for (let i = 0; i < 6; i++) floral.push([x + Math.sin(i * 2.4) * .45, 1.6 + i * .42, gate + .87, .56]);
   }
   flowers(venue, floral);
-  // Round banquet tables and wine chairs read as a celebration from above.
-  for (const x of [-10, 10]) for (const z of [-2.5, 5.7]) {
-    mesh(venue, cylinder, palette.gold, [x, 1.25, z], [.18, 1.4, .18]);
-    mesh(venue, cylinder, palette.white, [x, 2.05, z], [2.25, .2, 2.25]);
-    mesh(venue, cylinder, palette.gold, [x, 1.91, z], [2.27, .08, 2.27]);
-    mesh(venue, sphere, palette.wine, [x, 2.32, z], [.5, .26, .5]);
-    for (let j = 0; j < 4; j++) {
-      const angle = j * Math.PI / 2;
-      const cx = x + Math.cos(angle) * 3, cz = z + Math.sin(angle) * 3;
-      mesh(venue, rounded, palette.wine, [cx, 1.2, cz], [1, .25, 1]);
-      const chair = mesh(venue, rounded, palette.ivory, [cx + Math.cos(angle) * .4, 1.75, cz + Math.sin(angle) * .4], [1, 1.4, .18]);
-      chair.rotation.y = Math.PI / 2 - angle;
-      mesh(venue, cylinder, palette.gold, [cx, .85, cz], [.1, .7, .1]);
+
+  // Four rows of six tables, two rows on each side of the carpet.
+  for (const x of layout.tableColumns) for (const z of layout.tableRows) {
+    mesh(venue, cylinder, palette.gold, [x, 1.1, z], [.18, 1.2, .18]);
+    mesh(venue, cylinder, palette.white, [x, 1.78, z], [1.85, .18, 1.85]);
+    mesh(venue, cylinder, palette.gold, [x, 1.66, z], [1.88, .08, 1.88]);
+    mesh(venue, sphere, palette.wine, [x, 2.04, z], [.42, .24, .42]);
+    for (let j = 0; j < 6; j++) {
+      const angle = j * Math.PI / 3, dx = Math.cos(angle), dz = Math.sin(angle);
+      const cx = x + dx * layout.chair, cz = z + dz * layout.chair;
+      mesh(venue, box, palette.wine, [cx, 1.12, cz], [.95, .16, .95], [0, -angle, 0]);
+      mesh(venue, box, palette.ivory, [cx + dx * .5, 1.65, cz + dz * .5], [.14, 1.3, .95], [0, -angle, 0]);
+      mesh(venue, box, palette.gold, [cx, .78, cz], [.14, .6, .14]);
     }
   }
-  // A pair of warm lanterns and low planters finish the arrival apron.
+  // A pair of warm lanterns finishes the arrival apron.
   for (const x of [-16, 16]) {
-    mesh(venue, cylinder, palette.gold, [x, 2.1, 14.2], [.08, 3.1, .08]);
-    mesh(venue, rounded, palette.gold, [x, 3.8, 14.2], [.8, 1.1, .8]);
-    mesh(venue, rounded, material('#ffe2a2', { emissive: '#b77b28', emissiveIntensity: .28 }), [x, 3.8, 14.2], [.59, .85, .59]);
+    mesh(venue, cylinder, palette.gold, [x, 2.1, gate + 1.2], [.08, 3.1, .08]);
+    mesh(venue, box, palette.gold, [x, 3.8, gate + 1.2], [.8, 1.1, .8]);
+    mesh(venue, box, material('#ffe2a2', { emissive: '#b77b28', emissiveIntensity: .28 }), [x, 3.8, gate + 1.2], [.9, .85, .59]);
   }
   venue.userData.side = brideSide ? 'bride' : 'groom';
   venue.userData.title = heading;
   compact(venue);
   return venue;
+}
+
+// Every guest shares three instanced meshes, so a full marquee stays cheap to draw.
+export function createCrowd(THREE, looks) {
+  const count = looks.length, group = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82 });
+  const limbGeometry = new THREE.CapsuleGeometry(.5, .6, 2, 8); limbGeometry.scale(1, 1 / 1.6, 1);
+  const LIMBS = 7, BALLS = 2;
+  const limbs = new THREE.InstancedMesh(limbGeometry, white, count * LIMBS);
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 6), white, count * BALLS);
+  const gowns = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, 1, 1, 9), white, count);
+  for (const mesh of [limbs, balls, gowns]) { mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); }
+  const suits = ['#4d5a66', '#6b7f88', '#5a4f4b', '#7c8b7c', '#38424f', '#8a7a68'], gownsPalette = ['#b0697a', '#c98d6f', '#7f94a8', '#d0a25c', '#9c6f94', '#6f9482'];
+  const people = looks.map((look, i) => {
+    const variant = look.variant ?? i, woman = look.role === 'mother' || (look.role !== 'father' && variant % 2 === 1);
+    const cloth = look.role === 'mother' ? '#8c2f45' : look.role === 'father' ? '#2f3542' : woman ? gownsPalette[(variant >> 1) % 6] : suits[(variant >> 1) % 6];
+    const trousers = woman ? '#f3e8d8' : '#2c2e38';
+    return { woman, colors: [cloth, trousers, trousers, trousers, trousers, cloth, cloth], cloth };
+  });
+  const color = new THREE.Color();
+  people.forEach((p, i) => {
+    p.colors.forEach((value, k) => limbs.setColorAt(i * LIMBS + k, color.set(value)));
+    balls.setColorAt(i * BALLS, color.set('#2b2224')); balls.setColorAt(i * BALLS + 1, color.set('#dcaa86'));
+    gowns.setColorAt(i, color.set(p.cloth));
+  });
+  // One reusable skeleton: body, two legs with knees, two arms, head and gown.
+  const root = new THREE.Object3D(), node = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return o; };
+  const part = (parent, x, y, z, sx, sy, sz) => { const o = node(parent, x, y, z); o.scale.set(sx, sy, sz); return o; };
+  const torso = part(root, 0, 1.24, 0, .58, .82, .36);
+  const hips = [-.15, .15].map(x => node(root, x, .92, 0)), thighs = hips.map(h => part(h, 0, -.22, 0, .24, .52, .26));
+  const knees = hips.map(h => node(h, 0, -.44, 0)), shins = knees.map(k => part(k, 0, -.22, 0, .2, .5, .22));
+  const shoulders = [-.36, .36].map(x => node(root, x, 1.52, 0)), arms = shoulders.map(s => part(s, 0, -.33, 0, .16, .74, .18));
+  const hair = part(root, 0, 1.97, -.04, .28, .31, .26), face = part(root, 0, 1.92, .06, .23, .26, .23), gown = part(root, 0, .68, 0, .3, .95, .24);
+  const none = new THREE.Matrix4().makeScale(0, 0, 0), size = 1.35;
+  function update(states, time = 0) {
+    states.forEach((p, i) => {
+      if (!p.visible) { for (let k = 0; k < LIMBS; k++) limbs.setMatrixAt(i * LIMBS + k, none); for (let k = 0; k < BALLS; k++) balls.setMatrixAt(i * BALLS + k, none); gowns.setMatrixAt(i, none); return; }
+      const sit = p.sit || 0, swing = p.walking ? Math.sin(time * .009 + i * 1.7) * .5 : 0, scale = size * (people[i].woman ? .95 : 1);
+      root.position.set(p.x, p.y - sit * .47, p.z); root.rotation.y = p.heading; root.scale.setScalar(scale);
+      hips.forEach((h, k) => { h.rotation.x = -sit * 1.5 + (k ? swing : -swing); knees[k].rotation.x = sit * 1.5 + (p.walking ? Math.max(0, k ? -swing : swing) * .8 : 0); });
+      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8; s.rotation.z = k ? .1 : -.1; });
+      gown.scale.set(.3, .95 * (1 - sit * .55), .24); gown.position.y = .68 + sit * .32;
+      root.updateMatrixWorld(true);
+      [torso, ...thighs, ...shins, ...arms].forEach((o, k) => limbs.setMatrixAt(i * LIMBS + k, o.matrixWorld));
+      balls.setMatrixAt(i * BALLS, hair.matrixWorld); balls.setMatrixAt(i * BALLS + 1, face.matrixWorld);
+      gowns.setMatrixAt(i, people[i].woman ? gown.matrixWorld : none);
+    });
+    for (const mesh of [limbs, balls, gowns]) mesh.instanceMatrix.needsUpdate = true;
+  }
+  return { group, update };
 }
 
 export function createTree(THREE) {
