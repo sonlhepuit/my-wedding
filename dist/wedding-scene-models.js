@@ -273,6 +273,34 @@ function titleSign(THREE, title, subtitle, width, height) {
   return result;
 }
 
+// Names and the wedding date on an arched board behind the groom's stage.
+function dateBackdrop(THREE) {
+  if (typeof document === 'undefined') return null;
+  const radius = 3.95, bottom = 1.15, spring = 4, height = spring + radius - bottom, width = radius * 2;
+  const canvas = document.createElement('canvas'); canvas.width = 1024; canvas.height = Math.round(1024 * height / width);
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  const px = 1024 / width, y = value => (spring + radius - value) * px;
+  context.fillStyle = '#fbf2e2'; context.fillRect(0, 0, canvas.width, canvas.height);
+  context.strokeStyle = '#bf9857'; context.lineWidth = 7;
+  context.beginPath(); context.moveTo(26, canvas.height); context.lineTo(26, y(spring)); context.arc(512, y(spring), 486, Math.PI, 0); context.lineTo(998, canvas.height); context.stroke();
+  context.textAlign = 'center'; context.textBaseline = 'middle';
+  const line = (text, at, font, color, limit) => { context.font = font; context.fillStyle = color; context.fillText(text, 512, y(at), limit * px); };
+  line('LỄ THÀNH HÔN', 6.78, '600 38px Georgia, "Times New Roman", serif', '#a17a3c', 3.2);
+  line('Hồng Sơn ♡ Lan Anh', 6.12, 'italic 600 66px Georgia, "Times New Roman", serif', '#7a2036', 4.7);
+  line('23.01.2027', 5.3, 'bold 122px Georgia, "Times New Roman", serif', '#681d31', 5.7);
+  line('THỨ BẢY · 16/12 NĂM BÍNH NGỌ', 4.55, '600 36px Georgia, "Times New Roman", serif', '#8a6431', 5.5);
+  const texture = new THREE.CanvasTexture(canvas);
+  if (THREE.SRGBColorSpace) texture.colorSpace = THREE.SRGBColorSpace;
+  const shape = new THREE.Shape();
+  shape.moveTo(-radius, bottom); shape.lineTo(radius, bottom); shape.lineTo(radius, spring); shape.absarc(0, spring, radius, 0, Math.PI, false); shape.lineTo(-radius, bottom);
+  const geometry = new THREE.ShapeGeometry(shape, 24), uv = geometry.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + radius) / width, (uv.getY(i) - bottom) / height);
+  const board = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture }));
+  board.name = 'Ngày cưới';
+  return board;
+}
+
 export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
   const { mesh, box, rounded, sphere, cylinder, roof, palette, material, flowers, beam, instances, geometry, compact } = library(THREE);
   const venue = new THREE.Group();
@@ -323,6 +351,8 @@ export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
     mesh(venue, sphere, palette.white, [x, 3.2, -38.4], [.62, .5, .62]);
     mesh(venue, sphere, palette.rose, [x + .2, 3.45, -38.1], [.34, .3, .34]);
   }
+
+  if (!brideSide) { const board = dateBackdrop(THREE); if (board) { board.position.z = -46.08; venue.add(board); } }
 
   // A sheer canopy: the shape reads from afar while tables and guests stay visible.
   const sheer = material('#fff6e6', { transparent: true, opacity: .13, depthWrite: false, side: THREE.DoubleSide });
@@ -420,11 +450,11 @@ export function createCrowd(THREE, looks, { fixed = false } = {}) {
   // One reusable skeleton: body, two legs with knees, two arms, head and gown.
   const root = new THREE.Object3D(), node = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return o; };
   const part = (parent, x, y, z, sx, sy, sz) => { const o = node(parent, x, y, z); o.scale.set(sx, sy, sz); return o; };
-  const torso = part(root, 0, 1.24, 0, .58, .82, .36);
+  const upper = node(root, 0, .95, 0), torso = part(upper, 0, .29, 0, .58, .82, .36);
   const hips = [-.15, .15].map(x => node(root, x, .92, 0)), thighs = hips.map(h => part(h, 0, -.22, 0, .24, .52, .26));
   const knees = hips.map(h => node(h, 0, -.44, 0)), shins = knees.map(k => part(k, 0, -.22, 0, .2, .5, .22));
-  const shoulders = [-.36, .36].map(x => node(root, x, 1.52, 0)), arms = shoulders.map(s => part(s, 0, -.33, 0, .16, .74, .18));
-  const hair = part(root, 0, 1.97, -.04, .28, .31, .26), face = part(root, 0, 1.92, .06, .23, .26, .23), gown = part(root, 0, .68, 0, .3, .95, .24);
+  const shoulders = [-.36, .36].map(x => node(upper, x, .57, 0)), arms = shoulders.map(s => part(s, 0, -.33, 0, .16, .74, .18));
+  const hair = part(upper, 0, 1.02, -.04, .28, .31, .26), face = part(upper, 0, .97, .06, .23, .26, .23), gown = part(root, 0, .68, 0, .3, .95, .24);
   const none = new THREE.Matrix4().makeScale(0, 0, 0), size = 1.35;
   function update(states, time = 0) {
     states.forEach((p, i) => {
@@ -432,7 +462,8 @@ export function createCrowd(THREE, looks, { fixed = false } = {}) {
       const sit = p.sit || 0, swing = p.walking ? Math.sin(time * .009 + i * 1.7) * .5 : 0, scale = size * (people[i].woman ? .95 : 1);
       root.position.set(p.x, p.y - sit * .47, p.z); root.rotation.y = p.heading; root.scale.setScalar(scale);
       hips.forEach((h, k) => { h.rotation.x = -sit * 1.5 + (k ? swing : -swing); knees[k].rotation.x = sit * 1.5 + (p.walking ? Math.max(0, k ? -swing : swing) * .8 : 0); });
-      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8; s.rotation.z = k ? .1 : -.1; });
+      const raise = p.raise || 0; upper.rotation.x = p.bow || 0;
+      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8 - raise * 1.35; s.rotation.z = (k ? 1 : -1) * (.1 - raise * .38); });
       gown.scale.set(.3, .95 * (1 - sit * .55), .24); gown.position.y = .68 + sit * .32;
       root.updateMatrixWorld(true);
       [torso, ...thighs, ...shins, ...arms].forEach((o, k) => limbs.setMatrixAt(i * LIMBS + k, o.matrixWorld));
@@ -502,15 +533,125 @@ function createCoach(THREE,color='#c6b69b') {
 }
 
 export function createWalker(THREE,{kind='guest',family=0}={}) {
- const {mesh,rounded,sphere,cone,palette,material,compact}=library(THREE),person=new THREE.Group();
+ const {mesh,rounded,sphere,cone,palette,material,compact}=library(THREE),person=new THREE.Group(),upper=new THREE.Group();upper.position.y=.95;person.rotation.order='YXZ';
  const bride=kind==='bride',groom=kind==='groom',cloth=bride?palette.ivory:groom?palette.dark:material(family?'#ac7887':'#697e86');
- mesh(person,rounded,cloth,[0,1.24,0],[.57,.76,.34]);
- mesh(person,sphere,palette.hair,[0,1.97,-.035],[.29,.32,.26]);
- mesh(person,sphere,palette.skin,[0,1.93,.065],[.24,.27,.24]);
- const legs=[];
+ mesh(upper,rounded,cloth,[0,.29,0],[.57,.76,.34]);
+ mesh(upper,sphere,palette.hair,[0,1.02,-.035],[.29,.32,.26]);
+ mesh(upper,sphere,palette.skin,[0,.98,.065],[.24,.27,.24]);
+ const legs=[],arms=[];
  for(const x of [-.15,.15]){const leg=new THREE.Group();leg.position.set(x,.94,0);mesh(leg,rounded,groom?palette.dark:cloth,[0,-.43,0],[.22,.86,.24]);mesh(leg,rounded,palette.dark,[0,-.85,.07],[.24,.13,.4]);person.add(leg);legs.push(leg);}
- for(const x of [-.37,.37]){mesh(person,rounded,cloth,[x,1.2,.02],[.16,.72,.19],[0,0,x>0?.12:-.12]);mesh(person,sphere,palette.skin,[x, .82,.04],[.13,.16,.13]);}
- if(bride){mesh(person,cone,palette.ivory,[0,.65,0],[.58,1.18,.58]);mesh(person,sphere,palette.ivory,[0,1.65,-.18],[.36,.66,.15]);mesh(person,sphere,palette.rose,[.24,1.12,.35],[.24,.2,.2]);}
- if(groom){mesh(person,rounded,palette.white,[0,1.39,.18],[.17,.37,.02]);mesh(person,rounded,palette.wine,[0,1.49,.2],[.23,.07,.03]);}
- compact(person);person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);return person;
+ for(const x of [-.37,.37]){const arm=new THREE.Group();arm.position.set(x*.92,.57,0);mesh(arm,rounded,cloth,[0,-.32,.02],[.16,.72,.19]);mesh(arm,sphere,palette.skin,[0,-.7,.04],[.13,.16,.13]);upper.add(arm);arms.push(arm);}
+ if(bride){mesh(person,cone,palette.ivory,[0,.65,0],[.58,1.18,.58]);mesh(upper,sphere,palette.ivory,[0,.7,-.18],[.36,.66,.15]);}
+ if(groom){mesh(upper,rounded,palette.white,[0,.44,.18],[.17,.37,.02]);mesh(upper,rounded,palette.wine,[0,.54,.2],[.23,.07,.03]);}
+ // The bouquet rests on her hip while both hands are busy with the ceremony.
+ const bouquet=bride?mesh(upper,sphere,palette.rose,[.24,.17,.35],[.24,.2,.2]):null;
+ person.add(upper);compact(upper);compact(person);
+ person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);
+ person.userData.gesture=(raise=0,bow=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>arm.rotation.set(-1.35*raise,0,(i?1:-1)*(.12-Math.min(1,raise)*.4)));if(bouquet)bouquet.visible=raise<.05;};
+ person.userData.gesture();return person;
+}
+
+// Champagne tower and piggy bank on the groom's stage, with everything that moves during
+// the ceremony: wine filling the glasses, the bottle, the toast glasses and the savings.
+export function createCeremony(THREE, layout) {
+  const { mesh, sphere, cylinder, cone, box, geometry, palette, material, flowers, compact } = library(THREE);
+  const group = new THREE.Group(), fixed = new THREE.Group(), floor = 1.15, plinth = 1.15;
+  const glass = material('#f4fbfa', { transparent: true, opacity: .42, roughness: .12, metalness: .1, depthWrite: false });
+  const wine = material('#e9b445', { emissive: '#8a5a10', emissiveIntensity: .35, roughness: .3 });
+  const pink = material('#ee8fa8', { roughness: .5 }), deepPink = material('#d96c8a', { roughness: .55 });
+  const bowl = geometry('glass-bowl', () => new THREE.CylinderGeometry(1, .35, 1, 10, 1, true)), fill = geometry('glass-fill', () => new THREE.CylinderGeometry(1, .4, 1, 10));
+  for (const [x, z] of [layout.tower, layout.piggy]) {
+    mesh(fixed, cylinder, palette.ivory, [x, floor + plinth / 2, z], [1.05, plinth, 1.05]);
+    mesh(fixed, cylinder, palette.gold, [x, floor + plinth, z], [1.16, .09, 1.16]);
+    mesh(fixed, cylinder, palette.gold, [x, floor + .06, z], [1.16, .12, 1.16]);
+    flowers(fixed, [-.7, -.35, 0, .35, .7].map((a, i) => [x + Math.sin(a) * 1.05, floor + .5 + (i % 2) * .16, z + Math.cos(a) * 1.08, .2]));
+  }
+  // Tower: 16, 9, 4 and 1 glasses. A top tier fills before it spills into the next one.
+  const glasses = [], pitch = .42, tierHeight = .4, top = floor + plinth + .05;
+  for (let tier = 0; tier < 4; tier++) { const n = 4 - tier; for (let i = 0; i < n * n; i++) glasses.push({ tier, x: layout.tower[0] + (i % n - (n - 1) / 2) * pitch, y: top + tier * tierHeight, z: layout.tower[1] + (Math.floor(i / n) - (n - 1) / 2) * pitch }); }
+  const dummy = new THREE.Object3D(), none = new THREE.Matrix4().makeScale(0, 0, 0);
+  const batch = (geo, mat, count, live) => { const m = new THREE.InstancedMesh(geo, mat, count); if (live) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } group.add(m); return m; };
+  const place = (m, i, x, y, z, sx, sy, sz, rx = 0, ry = 0, rz = 0) => { dummy.position.set(x, y, z); dummy.scale.set(sx, sy, sz); dummy.rotation.set(rx, ry, rz); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix); };
+  const stems = batch(cylinder, palette.chrome, glasses.length), cups = batch(bowl, glass, glasses.length), drinks = batch(fill, wine, glasses.length);
+  cups.renderOrder = 3;
+  glasses.forEach((g, i) => { place(stems, i, g.x, g.y + .09, g.z, .035, .18, .035); place(cups, i, g.x, g.y + .28, g.z, .19, .22, .19); });
+  drinks.frustumCulled = false;
+  // Bottle and stream; the spout sits just above the top glass.
+  const bottle = new THREE.Group(), peak = top + 4 * tierHeight;
+  mesh(bottle, cylinder, palette.deepGreen, [0, 0, 0], [.17, .75, .17]); mesh(bottle, cone, palette.deepGreen, [0, .5, 0], [.17, .3, .17]);
+  mesh(bottle, cylinder, palette.gold, [0, .68, 0], [.06, .3, .06]); mesh(bottle, cylinder, palette.ivory, [0, -.05, 0], [.175, .3, .175]);
+  bottle.position.set(layout.tower[0] - .78, peak + .42, layout.tower[1]); bottle.rotation.z = -1.95; group.add(bottle);
+  const stream = mesh(group, cylinder, wine, [layout.tower[0] - .02, peak + .05, layout.tower[1]], [.025, .5, .025]);
+  // Piggy bank, turned slightly towards the couple and the guests.
+  const pig = new THREE.Group(), bank = new THREE.Group();
+  mesh(pig, sphere, pink, [0, .82, 0], [.82, .72, 1]); mesh(pig, sphere, pink, [0, 1, .78], [.55, .52, .5]);
+  mesh(pig, cylinder, deepPink, [0, .95, 1.24], [.24, .16, .2], [Math.PI / 2, 0, 0]);
+  for (const x of [-1, 1]) {
+    mesh(pig, sphere, palette.dark, [x * .09, .96, 1.33], [.045, .06, .03]); mesh(pig, sphere, palette.dark, [x * .27, 1.17, 1.16], [.065, .08, .05]);
+    mesh(pig, cone, deepPink, [x * .34, 1.5, .72], [.17, .34, .1], [.2, 0, x * -.35]); mesh(pig, sphere, deepPink, [x * .42, .98, 1.08], [.12, .09, .07]);
+    for (const z of [-.5, .5]) mesh(pig, cylinder, deepPink, [x * .42, .2, z], [.17, .4, .17]);
+  }
+  const curl = geometry('pig-tail', () => new THREE.TorusGeometry(.14, .04, 5, 12, Math.PI * 1.6)); mesh(pig, curl, deepPink, [0, 1, -1.03], null, [0, Math.PI / 2, 0]);
+  mesh(pig, box, palette.dark, [0, 1.53, -.05], [.09, .03, .5]); mesh(pig, sphere, palette.rose, [-.12, 1.52, .5], [.13, .09, .1]); mesh(pig, sphere, palette.rose, [.12, 1.52, .5], [.13, .09, .1]);
+  compact(pig); bank.add(pig); bank.position.set(layout.piggy[0], floor + plinth + .04, layout.piggy[1]); bank.rotation.y = .5; group.add(bank);
+  compact(fixed); group.add(fixed);
+  // Savings: polymer notes and gold coins travel from the giver's hands into the slot.
+  const notes = batch(box, material('#5f9f86', { emissive: '#2c5a48', emissiveIntensity: .25 }), 8, true), coins = batch(cylinder, material('#e2b13c', { metalness: .5, roughness: .35, emissive: '#7a5208', emissiveIntensity: .3 }), 8, true);
+  const toastCups = batch(bowl, glass, 6, true), toastWine = batch(fill, wine, 6, true), toastStems = batch(cylinder, palette.chrome, 6, true); toastCups.renderOrder = 3;
+  const hand = new THREE.Vector3(), slot = [layout.piggy[0], floor + plinth + 1.6, layout.piggy[1]];
+  const reach = p => { group.updateWorldMatrix(true, false); hand.set(p.x + Math.sin(p.heading) * 1.12, p.y + 2.1, p.z + Math.cos(p.heading) * 1.12); return group.worldToLocal(hand); };
+  let filled = -1;
+  function update(ritual, actors) {
+    const pouring = ritual.pour > 0 && ritual.pour < 1; bottle.visible = pouring; stream.visible = pouring;
+    if (ritual.pour !== filled) { filled = ritual.pour; glasses.forEach((g, i) => { const k = Math.max(0, Math.min(1, ritual.pour * 4 - (3 - g.tier))); if (k) place(drinks, i, g.x, g.y + .19 + .09 * k, g.z, .17, .18 * k, .17); else drinks.setMatrixAt(i, none); }); drinks.instanceMatrix.needsUpdate = true; }
+    let bump = 0; const moving = ritual.gifts.some(g => g.progress > 0 && g.progress < 1); notes.visible = coins.visible = moving;
+    if (moving) { ritual.gifts.forEach((g, i) => {
+      notes.setMatrixAt(i, none); coins.setMatrixAt(i, none); if (g.progress <= 0 || g.progress >= 1) return;
+      const k = g.progress, h = reach(actors.find(a => a.id === g.giver)), drop = Math.max(0, k - .75) * 4, arc = Math.sin(k * Math.PI) * .75; bump = Math.max(bump, drop);
+      const x = h.x + (slot[0] - h.x) * Math.min(1, k * 1.25), z = h.z + (slot[2] - h.z) * Math.min(1, k * 1.25), y = h.y + (slot[1] + .35 - h.y) * k + arc - drop * .45;
+      if (i % 3 === 2) place(coins, i, x, y, z, .24, .05, .24, Math.PI / 2, 0, .5); else place(notes, i, x, y, z, .06, .32, .66, 0, .5, (1 - k) * 1.2);
+    }); notes.instanceMatrix.needsUpdate = coins.instanceMatrix.needsUpdate = true; }
+    pig.scale.set(1 + bump * .05, 1 - bump * .06, 1 + bump * .05);
+    const holders = actors.filter(a => a.visible && a.hold === 'glass' && a.raise > .25); toastCups.visible = toastWine.visible = toastStems.visible = holders.length > 0;
+    for (let i = 0; i < 6; i++) { if (!holders[i]) { for (const m of [toastCups, toastWine, toastStems]) m.setMatrixAt(i, none); continue; }
+      const h = reach(holders[i]); place(toastStems, i, h.x, h.y + .06, h.z, .03, .2, .03); place(toastCups, i, h.x, h.y + .28, h.z, .15, .26, .15); place(toastWine, i, h.x, h.y + .25, h.z, .12, .15, .12); }
+    for (const m of [toastCups, toastWine, toastStems]) m.instanceMatrix.needsUpdate = true;
+  }
+  return { group, update };
+}
+
+// Petal and paper cannons. Every piece is a pure function of time, so seeking stays exact.
+export function createConfetti(THREE, bursts) {
+  const LIFE = 7000, PIECES = 90, SLOTS = 10, group = new THREE.Group();
+  const petalShape = new THREE.SphereGeometry(.5, 8, 4); petalShape.scale(1, .12, .72);
+  const flat = new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide });
+  const kinds = { petal: { mesh: new THREE.InstancedMesh(petalShape, flat, PIECES * SLOTS), colors: ['#b51f42', '#d94a6c', '#ee93aa', '#f8ccd6', '#8f1732'] },
+    paper: { mesh: new THREE.InstancedMesh(new THREE.PlaneGeometry(.62, .34), flat, PIECES * SLOTS), colors: ['#e3b341', '#f6e3a8', '#d64565', '#f3a5b8', '#fffaf0', '#c9973a'] } };
+  const color = new THREE.Color(), random = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (const { mesh, colors } of Object.values(kinds)) { for (let i = 0; i < PIECES * SLOTS; i++) mesh.setColorAt(i, color.set(colors[i % colors.length])); mesh.frustumCulled = false; mesh.visible = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); }
+  // Everything random is worked out once; each frame only writes the instance matrices.
+  const shots = bursts.map((burst, b) => ({ ...burst, pieces: Array.from({ length: PIECES }, (_, i) => {
+    const seed = b * 1000 + i * 7, turn = random(seed) * Math.PI * 2, spread = Math.sqrt(random(seed + 1)) * 9 * burst.power;
+    return { dx: Math.cos(turn) * spread, dz: Math.sin(turn) * spread, lift: (13 + random(seed + 2) * 11) * burst.power, fall: 3.6 + random(seed + 3) * 1.8, size: (.36 + random(seed + 4) * .3) * (.55 + burst.power * .6), spin: 2 + random(seed + 5) * 4, phase: seed % 6.283, cos: Math.cos(seed), sin: Math.sin(seed) };
+  }) }));
+  function update(time) {
+    for (const [kind, { mesh }] of Object.entries(kinds)) {
+      const matrices = mesh.instanceMatrix.array; let count = 0;
+      for (const shot of shots) {
+        const age = (time - shot.time) / 1000; if (shot.kind !== kind || age <= 0 || age * 1000 >= LIFE || count + PIECES > PIECES * SLOTS) continue;
+        const gone = (1 - Math.exp(-1.5 * age)) / 1.5, sway = Math.min(1, age * .6) * .55, grow = Math.min(1, age * 6) * Math.min(1, (LIFE / 1000 - age) / .9);
+        for (const p of shot.pieces) {
+          const y = shot.y + p.lift * gone - p.fall * (age - gone), landed = y <= .62, angle = landed ? 0 : p.phase + age * p.spin, s = p.size * grow, c = Math.cos(angle), n = Math.sin(angle), o = count++ * 16;
+          // Turn about the vertical by a fixed amount, then tumble; landed pieces lie flat.
+          const flat = kind === 'paper' && landed, uy = flat ? 0 : c, uz = flat ? -1 : n;
+          matrices[o] = p.cos * s; matrices[o + 1] = 0; matrices[o + 2] = -p.sin * s; matrices[o + 3] = 0;
+          matrices[o + 4] = p.sin * uz * s; matrices[o + 5] = uy * s; matrices[o + 6] = p.cos * uz * s; matrices[o + 7] = 0;
+          matrices[o + 8] = p.sin * uy * s; matrices[o + 9] = -uz * s; matrices[o + 10] = p.cos * uy * s; matrices[o + 11] = 0;
+          matrices[o + 12] = shot.x + p.dx * gone + (landed ? 0 : n * sway); matrices[o + 13] = landed ? .62 : y; matrices[o + 14] = shot.z + p.dz * gone + (landed ? 0 : c * sway); matrices[o + 15] = 1;
+        }
+      }
+      mesh.count = count; mesh.visible = count > 0; if (count) mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+  return { group, update };
 }

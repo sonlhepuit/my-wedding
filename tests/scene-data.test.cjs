@@ -24,7 +24,7 @@ test('illustrated scene generation is deterministic and keeps buildings clear of
     const scene = JSON.parse(text);
     assert.equal(scene.version, 1);
     assert.equal(scene.illustration, true);
-    assert.equal(scene.sceneScale, 0.3);
+    assert.equal(scene.sceneScale, 0.34);
     assert.ok(scene.buildings.length >= 90 && scene.buildings.length <= 130);
     assert.ok(scene.trees.length >= 150 && scene.trees.length <= 220);
     const routes = Object.values(scene.routes);
@@ -41,9 +41,9 @@ test('illustrated scene generation is deterministic and keeps buildings clear of
     }
     assert.equal(scene.homes.groom.title, 'LỄ THÀNH HÔN');
     assert.equal(scene.homes.bride.title, 'LỄ VU QUY');
-    // Twice the earlier 470-unit drive, dead straight for 100 units either side of both gates.
+    // A long drive, dead straight for 100 units either side of both gates.
     const length = scene.routes.out.slice(1).reduce((sum, point, i) => sum + distance(scene.routes.out[i], point), 0) * scene.sceneScale - 300;
-    assert.ok(length > 850, `drive is only ${length} units`);
+    assert.ok(length > 1200, `drive is only ${length} units`);
     for (const home of Object.values(scene.homes)) {
       const c = Math.cos(home.rotation), s = Math.sin(home.rotation);
       for (const x of [-100, -50, 0, 50, 100]) {

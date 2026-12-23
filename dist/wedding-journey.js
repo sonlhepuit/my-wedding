@@ -5,31 +5,46 @@ function sampleRoute(points,progress){const lengths=[0];let total=0;for(let i=1;
 
 // One clock for the 2D map, the 3D scene and the controls (milliseconds).
 const TIMELINE={
- duration:292000,out:[39000,105000],back:[177000,243000],
+ duration:336000,out:[40500,115500],back:[189000,264000],
  stages:[
   [0,'departure','Khởi hành · Xe hoa ra trước cổng, đoàn xe nối phía sau',6],
   [13000,'groomBoarding','Chú rể ra xe hoa',6],
   [23000,'partyBoarding','Đội hình nhà trai lên xe',6],
-  [39000,'out','Đoàn xe đi đón nàng · 6 xe',6],
-  [105000,'arrivalBride','Đến nhà gái · Nhà trai xuống xe, ổn định đội hình',6],
-  [120000,'welcome','Nhà trai tiến vào lễ Vu Quy',6],
-  [131000,'handover','Bố mẹ trao tay cô dâu cho chú rể',6],
-  [145000,'coupleBoarding','Cùng nàng bước ra xe hoa',10],
-  [161000,'boarding','Quan viên hai họ lên xe · Đủ 10 xe',10],
-  [177000,'back','Cùng nàng về nhà · Đoàn 10 xe',10],
-  [243000,'arrivalGroom','Về nhà trai · Đón hai họ xuống xe',10],
-  [264000,'ceremony','Hai họ cùng bước vào lễ Thành Hôn',10],
-  [278000,'parked','Trọn vẹn chung đôi',10]
+  [40500,'out','Đoàn xe đi đón nàng',6],
+  [115500,'arrivalBride','Đến nhà gái · Nhà trai xuống xe, ổn định đội hình',6],
+  [130500,'welcome','Nhà trai tiến vào lễ Vu Quy',6],
+  [141500,'handover','Bố mẹ trao tay cô dâu cho chú rể',6],
+  [155500,'coupleBoarding','Cùng nàng bước ra xe hoa',10],
+  [171500,'boarding','Quan viên hai họ lên xe',10],
+  [189000,'back','Cùng nàng về nhà',10],
+  [264000,'arrivalGroom','Về nhà trai · Đón hai họ xuống xe',10],
+  [286000,'ceremony','Hai họ cùng bước vào lễ Thành Hôn',10],
+  [298000,'champagne','Cùng rót tháp ly sâm panh',10],
+  [306000,'toast','Rót rượu kính bố mẹ hai bên',10],
+  [319000,'savings','Góp tiết kiệm · Cùng xây tổ ấm',10],
+  [329000,'parked','Trọn vẹn chung đôi',10]
  ].map(([start,stage,label,fleetCount])=>({start,stage,label,fleetCount})),
- chapters:[[0,'Khởi hành'],[105000,'Lễ Vu Quy'],[145000,'Rước dâu'],[243000,'Thành Hôn']]
+ chapters:[[0,'Khởi hành'],[115500,'Lễ Vu Quy'],[155500,'Rước dâu'],[264000,'Thành Hôn']]
 };
 function stageAt(t){let found=TIMELINE.stages[0];for(const s of TIMELINE.stages)if(s.start<=t)found=s;return found;}
+
+// Champagne is poured down the tower, then notes and coins go one by one into the piggy bank.
+const RITUAL={pour:[300900,305300],gifts:{start:321300,step:1050,count:7,flight:900}};
+// Petal and paper cannons, in site coordinates: [time, side, u, z, height, power, kind].
+const BURSTS=[
+ ...[['bride',116300],['groom',264800]].flatMap(([side,t])=>[[t,side,-9,22,.8,1,'petal'],[t+250,side,9,22,.8,1,'petal'],[t+2600,side,-11,30,.8,1,'paper'],[t+2900,side,11,30,.8,1,'paper']]),
+ ...[['bride',130600],['groom',286200]].flatMap(([side,t])=>[[t,side,-6,19.5,.8,.85,'paper'],[t+150,side,6,19.5,.8,.85,'paper'],...[8,-4,-16,-28].flatMap((z,i)=>[-1,1].map(x=>[t+1700+i*2100,side,x*3.6,z,.8,.62,'petal']))]),
+ [304600,'groom',8.2,-37.6,1.2,.6,'paper'],
+ ...[329800,332400].flatMap((t,i)=>[-1,1].flatMap(x=>[[t,'groom',x*8,-37.4,1.2,.72,i?'petal':'paper'],[t+500,'groom',x*4.5,-36.2,.8,.66,i?'paper':'petal']]))
+].map(([time,side,u,z,y,power,kind])=>({time,side,u,z,y,power,kind}));
 
 // Site frame, in scene units. u runs along the road towards the car park, z from the
 // house (negative) to the road. The bride's site is the mirror image of the groom's.
 const LAYOUT={road:46,lane:3.6,roadWidth:15,beyond:150,gate:18,stageFront:-37,stage:-41,door:-52.5,walkway:37.4,
  tableRows:[10,2,-6,-14,-22,-30],tableColumns:[-15.6,-7.4,7.4,15.6],chair:2.7,
- entry:34,exit:118,stalls:[48,62,76,90,104],stallRows:[4,-24],lot:{u:[26,126],z:[-46,26]}};
+ entry:34,exit:135,stalls:[48,64,80,96,112],stallRows:[4,-24],lot:{u:[26,142],z:[-46,26]},
+ // On the groom's stage, seen from the guests: champagne on the right, piggy bank on the left.
+ tower:[6.5,-39.4],piggy:[-6.5,-39.4]};
 const BACK_ORDER=[0,1,2,3,6,7,4,5,8,9],OUT_ORDER=[0,1,2,3,4,5];
 const clamp=v=>Math.max(0,Math.min(1,v));
 
@@ -45,9 +60,11 @@ function profile(distance,speed,ease){const v=Math.min(speed,distance/ease),dura
 function createProcession(data){
  const scale=data.sceneScale||.3,L=LAYOUT;
  const fleet=Array.from({length:10},(_,i)=>({id:i,kind:i===0?'wedding':[4,5,8,9].includes(i)?'coach':'guest',extra:i>=6}));
- // Distance of every vehicle behind the wedding car when the convoy is closed up.
+ // Distance of every vehicle behind the wedding car while the convoy waits at a gate.
+ // On the road each gap opens by ROAD_GAP more, about one car length in all.
+ const WAIT_GAP=3.2,ROAD_GAP=5,OPENING=300;
  const pitch=i=>fleet[i].kind==='coach'?13.4:i===0?8.6:7.8;
- function queue(order){const result={};let at=0;order.forEach((id,k)=>{if(k)at+=(pitch(order[k-1])+pitch(id))/2+1.6;result[id]=at;});return result;}
+ function queue(order){const result={};let at=0;order.forEach((id,k)=>{if(k)at+=(pitch(order[k-1])+pitch(id))/2+WAIT_GAP;result[id]=at;});return result;}
  const outQueue=queue(OUT_ORDER),backQueue=queue(BACK_ORDER);
  function site(side){const h=data.homes[side],a=h.rotation||0,c=Math.cos(a),s=Math.sin(a),sign=side==='bride'?-1:1;
   const at=(x,z)=>[h.position[0]*scale+c*x+s*z,h.position[1]*scale-s*x+c*z],loc=(u,z)=>at(u*sign,z);
@@ -65,16 +82,16 @@ function createProcession(data){
  function lineUp(s,order,offsets,firstMerge,headway,skip=0){order.forEach((id,k)=>{if(k<skip)return;const [u,z]=s.stall[id],front=z+14,path=world(s,[[u,z],[u,front],[L.exit,front],[L.exit,s.departLane],[offsets[id],s.departLane]]);
    const toMerge=(14+(L.exit-u)+(L.stallRows[0]+14-front))/17+.7;drive(id,firstMerge+(k-skip)*headway-toMerge*sec,path,17);});}
  function park(s,order,offsets,start,headway,skip=0){order.forEach((id,k)=>{if(k<skip)return;const [u,z]=s.stall[id],aisle=z-14;drive(id,start+(k-skip)*headway,world(s,[[-offsets[id],s.arriveLane],[L.entry,s.arriveLane],[L.entry,aisle],[u,aisle],[u,z]]),15);});}
- // The whole convoy shares one clock, so its spacing never opens up on the road.
- function convoy(order,offsets,path,[start,end]){const distance=path.total-2*L.beyond,ease=5,p=profile(distance,distance/((end-start)/sec-ease),ease);for(const id of order)itineraries[id].push({start,end,sample:t=>path.pose(L.beyond+p.at((t-start)/sec)-offsets[id])});}
+ // The whole convoy shares one clock: gaps open after setting off, hold steady, then close on arrival.
+ function convoy(order,offsets,path,[start,end]){const distance=path.total-2*L.beyond,ease=5,p=profile(distance,distance/((end-start)/sec-ease),ease);order.forEach((id,k)=>itineraries[id].push({start,end,sample:t=>{const s=p.at((t-start)/sec),r=clamp(Math.min(s,distance-s)/OPENING);return path.pose(L.beyond+s-offsets[id]-k*ROAD_GAP*r*r*(3-2*r));}}));}
  lineUp(sites.groom,OUT_ORDER,outQueue,8000,1450);
  convoy(OUT_ORDER,outQueue,road.out,TIMELINE.out);
  // The wedding car turns round and waits facing home; the others go into the car park.
- {const s=sites.bride,points=[[0,s.arriveLane],[24,s.arriveLane]],r=7;for(let i=1;i<=12;i++){const a=-Math.PI/2+i*Math.PI/12;points.push([24+Math.cos(a)*r,s.arriveLane+r+Math.sin(a)*r]);}for(let i=1;i<=12;i++){const t=i/12;points.push([24-20*t,s.arriveLane+2*r+(s.departLane-s.arriveLane-2*r)*(1-Math.cos(t*Math.PI))/2]);}points.push([0,s.departLane]);drive(0,110000,track(points.map(p=>s.loc(...p))),11);}
- park(sites.bride,OUT_ORDER,outQueue,112000,1500,1);
- lineUp(sites.bride,BACK_ORDER,backQueue,151000,1450,1);
+ {const s=sites.bride,points=[[0,s.arriveLane],[24,s.arriveLane]],r=7;for(let i=1;i<=12;i++){const a=-Math.PI/2+i*Math.PI/12;points.push([24+Math.cos(a)*r,s.arriveLane+r+Math.sin(a)*r]);}for(let i=1;i<=12;i++){const t=i/12;points.push([24-20*t,s.arriveLane+2*r+(s.departLane-s.arriveLane-2*r)*(1-Math.cos(t*Math.PI))/2]);}points.push([0,s.departLane]);drive(0,120500,track(points.map(p=>s.loc(...p))),11);}
+ park(sites.bride,OUT_ORDER,outQueue,122500,1500,1);
+ lineUp(sites.bride,BACK_ORDER,backQueue,161500,1450,1);
  convoy(BACK_ORDER,backQueue,road.back,TIMELINE.back);
- park(sites.groom,BACK_ORDER,backQueue,250000,1500);
+ park(sites.groom,BACK_ORDER,backQueue,271000,1500);
  function carPose(t,i){let current=null;for(const segment of itineraries[i])if(segment.start<=t)current=segment;
   const pose=current?current.sample(Math.min(t,current.end)):itineraries[i][0].sample(itineraries[i][0].start);
   return {...pose,moving:Boolean(current&&t>current.start&&t<current.end),location:t<TIMELINE.out[0]?(fleet[i].extra?'bride':'groom'):t<TIMELINE.out[1]?(fleet[i].extra?'bride':null):t<TIMELINE.back[0]?'bride':t<TIMELINE.back[1]?null:'groom'};}
@@ -83,7 +100,8 @@ function createProcession(data){
  function floor(u,z){const ramp=(a,b,v)=>clamp((v-a)/(b-a));if(Math.abs(u)>21||z>L.gate+1)return .3;if(Math.abs(u)<9.5&&z<L.stageFront+1.2)return .5+.65*ramp(L.stageFront+1.2,L.stageFront,z)*(1-ramp(-47,-48.2,z));return .3+.2*ramp(L.gate+1,L.gate,z);}
  function person(id,look,s,u,z,face,pose='stand'){const segments=[];let here={s,u,z},busy=0;
   const add=(t,segment)=>{t=Math.max(t,busy);segments.push({start:t,end:t,s:here.s,from:[here.u,here.z],...segment});return t;};
-  const api={id,look,segments,
+  const gestures=[],api={id,look,segments,gestures,
+   gesture(start,end,motion){gestures.push({start,end,raise:0,bow:0,hold:null,...motion});return api;},
    stand(t,direction){add(t,{pose:'stand',face:direction});return api;},
    sit(t,direction){add(t,{pose:'sit',face:direction});return api;},
    hide(t){add(t,{pose:'hidden'});return api;},
@@ -95,7 +113,8 @@ function createProcession(data){
   let u,z,du,dz,walking=false,sit=0;
   if(current.pose==='walk'){const s=(t-current.start)/sec*current.speed;[u,z]=current.path.point(s);walking=t<current.end;if(walking){const a=current.path.point(s-.5),b=current.path.point(s+.5);du=b[0]-a[0];dz=b[1]-a[1];}else{[du,dz]=current.face||[0,1];if(current.after==='sit')sit=clamp((t-current.end)/500);}}
   else{[u,z]=current.from;[du,dz]=current.face||[0,1];if(current.pose==='sit')sit=1;}
-  const site=current.s,w=site.loc(u,z),f=site.loc(u+du,z+dz);return {id:p.id,...p.look,visible:true,x:w[0],y:floor(u,z),z:w[1],heading:Math.atan2(f[0]-w[0],f[1]-w[1]),walking,sit};}
+  const gesture={raise:0,bow:0,hold:null};for(const g of p.gestures)if(t>g.start&&t<g.end){const k=clamp(Math.min(t-g.start,g.end-t)/450),e=k*k*(3-2*k);gesture.raise=g.raise*e;gesture.bow=g.bow*e;gesture.hold=g.hold;}
+  const site=current.s,w=site.loc(u,z),f=site.loc(u+du,z+dz);return {id:p.id,...p.look,visible:true,x:w[0],y:floor(u,z),z:w[1],heading:Math.atan2(f[0]-w[0],f[1]-w[1]),walking,sit,...gesture};}
  // The aisle-facing chairs belong to the convoy; the other chairs hold local guests.
  const aisleSeats=side=>L.tableRows.flatMap(z=>[[1.35,-2.34],[2.7,0],[1.35,2.34]].map(([dx,dz])=>({u:side*(7.4-dx),z:z+dz,face:[side*dx,-dz]}))).sort((a,b)=>a.z-b.z);
  const seats={left:aisleSeats(-1),right:aisleSeats(1)};
@@ -108,19 +127,38 @@ function createProcession(data){
  const gx=(s,x)=>x*s.sign;
  const groom=person('groom',{role:'groom'},groomSite,gx(groomSite,1),L.stage,[0,1]),bride=person('bride',{role:'bride'},brideSite,0,L.door,[0,1]);bride.segments[0].pose='hidden';
  groom.walk(13000,[[gx(groomSite,.5),-30],[0,L.gate+4],[0,groomSite.departLane-2.6]],5.8);const groomInCar=groom.free;groom.hide(groomInCar);
- groom.appear(106000,brideSite,0,brideSite.arriveLane-2.6,[0,-1]).walk(106200,[[0,20.4]],5,[0,-1]).walk(120000,[[0,-30],[gx(brideSite,1.1),L.stage]],5.6,[0,-1]);
+ groom.appear(116500,brideSite,0,brideSite.arriveLane-2.6,[0,-1]).walk(116700,[[0,20.4]],5,[0,-1]).walk(130500,[[0,-30],[gx(brideSite,1.1),L.stage]],5.6,[0,-1]);
  // Bride's parents lead her from the house to the stage and give her hand to the groom.
  const father=person('brideFather',{role:'father'},brideSite,gx(brideSite,1.25),L.door,[0,1]),mother=person('brideMother',{role:'mother'},brideSite,gx(brideSite,-1.25),L.door,[0,1]);
  father.segments[0].pose=mother.segments[0].pose='hidden';
- bride.stand(131000,[0,1]).walk(131400,[[0,-43.6]],2.4,[gx(brideSite,.45),1]);father.stand(131000,[0,1]).walk(131400,[[gx(brideSite,1.25),-43.6]],2.4,[-.2,1]);mother.stand(131000,[0,1]).walk(131400,[[gx(brideSite,-1.25),-43.6]],2.4,[.2,1]);
- father.walk(137600,[[gx(brideSite,4.6),-43]],2.4,[gx(brideSite,-.8),1]);mother.walk(137600,[[gx(brideSite,-4.6),-43]],2.4,[gx(brideSite,.8),1]);
- bride.walk(137000,[[gx(brideSite,-1),L.stage]],2,[gx(brideSite,.8),1]).stand(141500,[0,1]);groom.stand(139200,[gx(brideSite,-.8),-.2]).stand(141500,[0,1]);
- const leave=145000;
+ bride.stand(141500,[0,1]).walk(141900,[[0,-43.6]],2.4,[gx(brideSite,.45),1]);father.stand(141500,[0,1]).walk(141900,[[gx(brideSite,1.25),-43.6]],2.4,[-.2,1]);mother.stand(141500,[0,1]).walk(141900,[[gx(brideSite,-1.25),-43.6]],2.4,[.2,1]);
+ father.walk(148100,[[gx(brideSite,4.6),-43]],2.4,[gx(brideSite,-.8),1]);mother.walk(148100,[[gx(brideSite,-4.6),-43]],2.4,[gx(brideSite,.8),1]);
+ bride.walk(147500,[[gx(brideSite,-1),L.stage]],2,[gx(brideSite,.8),1]).stand(152000,[0,1]);groom.stand(149700,[gx(brideSite,-.8),-.2]).stand(152000,[0,1]);
+ const leave=155500;
  for(const [p,x] of [[groom,.8],[bride,-.8]])p.walk(leave,[[gx(brideSite,x),-30],[gx(brideSite,x),L.gate+6],[gx(brideSite,x),brideSite.departLane-2.8]],5.8);
  const coupleInCar=Math.max(groom.free,bride.free);groom.hide(coupleInCar);bride.hide(coupleInCar);
  for(const [p,x] of [[father,1],[mother,-1]])p.walk(leave+1500,[[x*2,-32],[x*2,L.gate-2],[x*7,L.gate+3]].map(([a,b])=>[gx(brideSite,a),b]),5,[0,1]);
- for(const [p,x] of [[groom,1],[bride,-1]])p.appear(244000,groomSite,x,groomSite.arriveLane-2.8,[0,-1]).walk(244200,[[x,19.6]],5.4,[0,-1]).walk(264000,[[x,-30],[x,L.stage]],5.6,[0,1]);
- people.push(groom,bride,father,mother,person('groomFather',{role:'father'},groomSite,4.8,-42.6,[-.3,1]),person('groomMother',{role:'mother'},groomSite,-4.8,-42.6,[.3,1]));
+ for(const [p,x] of [[groom,1],[bride,-1]])p.appear(265000,groomSite,x,groomSite.arriveLane-2.8,[0,-1]).walk(265200,[[x,19.6]],5.4,[0,-1]).walk(286000,[[x,-30],[x,L.stage]],5.6,[0,1]);
+ // The bride's parents ride along in the first guest car and join the ceremony on stage.
+ father.index=0;mother.index=2;
+ for(const p of [father,mother]){const u=backQueue[1]+(p.index%3-1)*.9;p.walk(172500,[[u,L.walkway-1],[u,brideSite.departLane-2.6]],6).hide(p.free);}
+ // Groom's parents stand on his side of the stage, the bride's parents on hers.
+ const groomFather=person('groomFather',{role:'father'},groomSite,4.9,-43.6,[-.1,1]),groomMother=person('groomMother',{role:'mother'},groomSite,3.3,-43.6,[-.1,1]);
+ // Pour the champagne tower together.
+ groom.walk(298000,[[4.5,-39.4]],2.8,[1,0]).gesture(300300,305700,{raise:1.65});
+ bride.walk(298300,[[1.5,-42],[5.7,-41.6]],2.8,[.35,1]);
+ // Offer wine with both hands and a bow, first to the groom's parents, then to the bride's.
+ // Everyone stands in profile to the guests, the pair at the back a little further apart.
+ groom.walk(306000,[[1.1,-43]],2.6,[1,0]);bride.walk(306200,[[4,-40.2],[1.6,-41.5]],2.6,[1,0]);
+ const receiveWine=(elder,start,front,rest)=>elder.walk(start,[front],2.2,[-Math.sign(front[0]),0]).gesture(start+2400,start+4900,{raise:1,bow:.1,hold:'glass'}).walk(start+5300,[rest],2.2,[-Math.sign(rest[0])*.1,1]);
+ receiveWine(groomFather,306900,[4.1,-43],[4.9,-43.6]);receiveWine(groomMother,307300,[3.7,-41.5],[3.3,-43.6]);
+ for(const p of [groom,bride])p.gesture(308400,311700,{raise:1,bow:.36,hold:'glass'}).gesture(313900,317200,{raise:1,bow:.36,hold:'glass'});
+ groom.walk(312000,[[-1.1,-43]],2.2,[-1,0]);bride.walk(312000,[[-1.6,-41.5]],2.4,[-1,0]);
+ // Take turns feeding the piggy bank.
+ groom.walk(319000,[[-6.1,-41.7]],2.7,[-.2,1]);bride.walk(319000,[[-4.4,-39.4]],2.4,[-1,0]);
+ for(let k=0;k<RITUAL.gifts.count;k++){const at=RITUAL.gifts.start+k*RITUAL.gifts.step;(k%2?groom:bride).gesture(at-450,at+900,{raise:1.05});}
+ bride.walk(329000,[[-1,L.stage]],2.6,[0,1]);groom.walk(329000,[[-1,-42.5],[1,L.stage]],3.4,[0,1]);
+ people.push(groom,bride,father,mother,groomFather,groomMother);
 
  // Fill cars from the tail forward: whoever leaves the marquee first walks furthest.
  const capacity=id=>fleet[id].kind==='coach'?([5,8].includes(id)?7:6):2;
@@ -136,27 +174,33 @@ function createProcession(data){
  const home=seatList(8,18).sort(byGate),visit=seatList(0,10),hosts=seatList(10,18).sort(byGate);
  groomParty.forEach((guest,i)=>{const seat=home[i],p=Object.assign(person('guest'+i,{role:'guest',family:0,variant:i},groomSite,seat.u,seat.z,seat.face,'sit'),{index:i});guest.person=p;guest.vehicle=outLoad[i];board(p,seat,guest.vehicle,outQueue,groomSite,23000);});
  // Two abreast on the forecourt, front cars first, then straight down the aisle.
- [...groomParty].sort((a,b)=>outQueue[a.vehicle]-outQueue[b.vehicle]).forEach((guest,k)=>{const seat=visit[k],slot={u:seat.column*1.35,z:22.4+Math.floor(k/2)*1.55};alight(guest.person,guest.vehicle,outQueue,brideSite,107000,slot);enter(guest.person,slot,seat,120000);guest.seat=seat;});
+ [...groomParty].sort((a,b)=>outQueue[a.vehicle]-outQueue[b.vehicle]).forEach((guest,k)=>{const seat=visit[k],slot={u:seat.column*1.35,z:22.4+Math.floor(k/2)*1.55};alight(guest.person,guest.vehicle,outQueue,brideSite,117500,slot);enter(guest.person,slot,seat,130500);guest.seat=seat;});
  brideParty.forEach((guest,i)=>{const seat=hosts[i];guest.seat=seat;guest.person=Object.assign(person('guest'+guest.index,{role:'guest',family:1,variant:guest.index},brideSite,seat.u,seat.z,seat.face,'sit'),{index:guest.index});});
  const everyone=[...groomParty,...brideParty];
  [...everyone].sort((a,b)=>byGate(a.seat,b.seat)).forEach((guest,i)=>{guest.vehicle=backLoad[i];guest.person.stand(leave+1500+(i%5)*160,guest.seat.face);board(guest.person,guest.seat,guest.vehicle,backQueue,brideSite,leave+10200);});
  const feast=seatList(0,18);
- [...everyone].sort((a,b)=>backQueue[a.vehicle]-backQueue[b.vehicle]).forEach((guest,k)=>{const seat=feast[k],inner=Math.floor(k/2)%2===0,slot={u:seat.column*(inner?.7:2.05),z:22.4+Math.floor(k/4)*1.7};alight(guest.person,guest.vehicle,backQueue,groomSite,245000,slot);enter(guest.person,slot,seat,264000);});
+ for(const [p,u,x] of [[father,-2,-4.9],[mother,-.7,-3.3]]){alight(p,1,backQueue,groomSite,267000,{u,z:22.4});p.walk(286000,[[u,-34.5],[x,-43.6]],5.6,[.1,1]);}
+ receiveWine(father,312200,[-4.1,-43],[-4.9,-43.6]);receiveWine(mother,312200,[-3.7,-41.5],[-3.3,-43.6]);
+ [...everyone].sort((a,b)=>backQueue[a.vehicle]-backQueue[b.vehicle]).forEach((guest,k)=>{const seat=feast[k],inner=Math.floor(k/2)%2===0,slot={u:seat.column*(inner?.7:2.05),z:24+Math.floor(k/4)*1.55};alight(guest.person,guest.vehicle,backQueue,groomSite,266000,slot);enter(guest.person,slot,seat,286000);});
  people.push(...everyone.map(guest=>guest.person));
 
  // Camera cues, in site coordinates: [start, site, eye, look]; null follows the convoy.
  const cues=[
   [0,'groom',[-36,30,86],[26,2,32]],[13000,'groom',[-17,17,64],[2,3,14]],[23000,'groom',[-32,25,84],[18,2,32]],
-  [40500,null],[101000,'bride',[30,28,90],[-18,2,36]],[110500,'bride',[-26,34,88],[8,2,32]],
-  [120000,'bride',[4.5,9,-31],[0,1.5,6]],[130000,'bride',[6,8,-21],[0,3.2,-43]],[145500,'bride',[4.5,8.5,9],[0,2,-22]],
-  [154000,'bride',[-20,20,78],[4,2,30]],[161000,'bride',[-30,36,94],[36,2,34]],
-  [178500,null],[239000,'groom',[30,30,90],[-26,2,38]],[250000,'groom',[-26,34,88],[8,2,32]],
-  [264000,'groom',[4.5,9,-31],[0,1.5,6]],[275000,'groom',[6,8,-21],[0,3.2,-43]],[283000,'groom',[25,34,42],[0,1,-14]]
+  [42000,null],[111500,'bride',[30,28,90],[-18,2,36]],[121000,'bride',[-26,34,88],[8,2,32]],
+  [130500,'bride',[4.5,9,-31],[0,1.5,6]],[140500,'bride',[6,8,-21],[0,3.2,-43]],[156000,'bride',[4.5,8.5,9],[0,2,-22]],
+  [164500,'bride',[-20,20,78],[4,2,30]],[171500,'bride',[-30,36,94],[36,2,34]],
+  [190500,null],[260000,'groom',[30,30,90],[-26,2,38]],[271000,'groom',[-26,34,88],[8,2,32]],
+  [286000,'groom',[4.5,9,-31],[0,1.5,6]],[296300,'groom',[4,8,-21],[0,3.4,-43]],
+  [299200,'groom',[1.2,5.6,-28],[5.2,2.9,-41]],[306000,'groom',[2,5.7,-32],[2.6,3,-42.6]],[312000,'groom',[-2,5.7,-32],[-2.6,3,-42.6]],
+  [319200,'groom',[-1.2,5.6,-28],[-5.2,2.9,-41]],[328800,'groom',[0,6.6,-19.5],[0,4.9,-43]]
  ].map(([start,side,eye,look])=>({start,side,eye,look}));
  function camera(t){let cue=cues[0];for(const c of cues)if(c.start<=t)cue=c;if(!cue.side)return null;const s=sites[cue.side],e=s.loc(cue.eye[0],cue.eye[2]),l=s.loc(cue.look[0],cue.look[2]);return {eye:[e[0],cue.eye[1],e[1]],look:[l[0],cue.look[1],l[1]]};}
- function passengers(t){const back=t>=coupleInCar&&t<244000;return {groom:(t>=groomInCar&&t<106000)||back,bride:back};}
- function frame(ms){const t=Math.max(0,Math.min(TIMELINE.duration,ms)),stage=stageAt(t);return {time:t,stage:stage.stage,label:stage.label,fleetCount:stage.fleetCount,vehicles:fleet.map((v,i)=>({...v,...carPose(t,i),passengers:i===0?passengers(t):{groom:false,bride:false}})),actors:people.map(p=>placed(p,t)),camera:camera(t)};}
- return {fleet,sites,itineraries,people,frame,localGuests,layout:L,queues:{out:outQueue,back:backQueue},duration:TIMELINE.duration};
+ function passengers(t){const back=t>=coupleInCar&&t<265000;return {groom:(t>=groomInCar&&t<116500)||back,bride:back};}
+ const bursts=BURSTS.map(b=>{const [x,z]=sites[b.side].loc(b.u,b.z);return {...b,x,z};});
+ function ritual(t){const {pour,gifts}=RITUAL;return {pour:clamp((t-pour[0])/(pour[1]-pour[0])),gifts:Array.from({length:gifts.count},(_,k)=>({giver:k%2?'groom':'bride',progress:clamp((t-gifts.start-k*gifts.step)/gifts.flight)}))};}
+ function frame(ms){const t=Math.max(0,Math.min(TIMELINE.duration,ms)),stage=stageAt(t);return {time:t,stage:stage.stage,label:stage.label,fleetCount:stage.fleetCount,vehicles:fleet.map((v,i)=>({...v,...carPose(t,i),passengers:i===0?passengers(t):{groom:false,bride:false}})),actors:people.map(p=>placed(p,t)),ritual:ritual(t),camera:camera(t)};}
+ return {fleet,sites,itineraries,people,frame,localGuests,bursts,layout:L,queues:{out:outQueue,back:backQueue},duration:TIMELINE.duration};
 }
 
 const api={tripFrame,sampleRoute,createProcession,TIMELINE,stageAt,LAYOUT};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.WeddingJourney=api;

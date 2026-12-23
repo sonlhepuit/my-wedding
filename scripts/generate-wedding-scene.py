@@ -16,17 +16,19 @@ import random
 ROOT = Path(__file__).resolve().parents[1]
 SEED = 20261222
 # Route metres to scene units. The route shape is kept; only its length on the diorama grows.
-SCENE_SCALE = 0.3
+SCENE_SCALE = 0.34
+# Extra scene units on the straight between the groom's gate and the first (left) turn.
+GROOM_APPROACH = 180
 BUILDING_SCALE = 0.7
 TREE_SCALE = 0.7
 # Scene units. Each site has a straight road; u runs along it towards the car park,
 # z runs from the road (HOME_OFFSET) back to the marquee gate, stage and house.
 HOME_OFFSET = 46
 ROAD_BEYOND = 150
-EVENT_AREA = {'u': (-45, 146), 'z': (-82, 78)}
+EVENT_AREA = {'u': (-45, 158), 'z': (-82, 78)}
 ROAD_CLEARANCE = 13
 CORNER_RADIUS = 20
-BUILDING_COUNT, TREE_COUNT = 110, 190
+BUILDING_COUNT, TREE_COUNT = 128, 216
 GEO_HOMES = {
     'groom': [20.191528, 106.280546],
     'bride': [20.170797, 106.266756],
@@ -109,6 +111,8 @@ def generate_scene():
     for key, gate, bend in (('groom', gps[0], middle[0]), ('bride', gps[-1], middle[-1])):
         length = distance(gate, bend)
         away = [(gate[k] - bend[k]) / length for k in (0, 1)]
+        if key == 'groom':
+            gate = [gate[k] + away[k] * GROOM_APPROACH / SCENE_SCALE for k in (0, 1)]
         ends[key] = (gate, away, [gate[k] + away[k] * ROAD_BEYOND / SCENE_SCALE for k in (0, 1)])
     route = round_corners([ends['groom'][2], *middle, ends['bride'][2]], CORNER_RADIUS / SCENE_SCALE)
     points = [rounded(point) for point in route]
@@ -211,7 +215,7 @@ def validate_scene(scene):
     routes, homes = scene['routes'], scene['homes']
     for key, home in homes.items():
         assert abs(distance(home['position'], home['routeEndpoint']) * SCENE_SCALE - HOME_OFFSET) < 0.02, 'Venue must keep its forecourt depth'
-        for u in (-100, 0, ROAD_BEYOND - 1):
+        for u in (-125, 0, ROAD_BEYOND - 1):
             c, s = math.cos(home['rotation']), math.sin(home['rotation'])
             x = u * (1 if key == 'groom' else -1)
             on_road = [home['position'][0] + (c * x + s * HOME_OFFSET) / SCENE_SCALE, home['position'][1] + (-s * x + c * HOME_OFFSET) / SCENE_SCALE]

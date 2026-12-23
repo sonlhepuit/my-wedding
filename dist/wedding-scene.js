@@ -1,8 +1,11 @@
 import * as THREE from './vendor/three/three.bundle.min.js';
-import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd} from './wedding-scene-models.js?v=procession-4';
+// The scene brings its own choreography, so a page kept open or cached from an earlier
+// release never pairs an old wedding-journey.js with this file.
+import './wedding-journey.js?v=procession-5';
+import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti} from './wedding-scene-models.js?v=procession-5';
 
 export async function createWeddingScene(host,{onError,onOrbit}={}){
- const response=await fetch(new URL('./wedding-scene.json?v=procession-4',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
+ const response=await fetch(new URL('./wedding-scene.json?v=procession-5',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
  const mobile=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.25:1.5));renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#f1ece1');host.append(renderer.domElement);
  renderer.domElement.setAttribute('aria-label','Sa bàn 3D đoàn xe đón dâu');renderer.domElement.setAttribute('role','img');
@@ -13,7 +16,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  const procession=window.WeddingJourney.createProcession(data);
  const material=(color)=>new THREE.MeshStandardMaterial({color,roughness:.92});
  const groundMaterial=material('#dfdfc9'),roadMaterial=material('#b2a79c'),trimMaterial=material('#eee3d1');
- const sitePoints=Object.values(procession.sites).flatMap(site=>[site.loc(-45,-82),site.loc(146,-82),site.loc(-45,78),site.loc(146,78)]);const xs=[...paths.out.map(p=>p[0]),...sitePoints.map(p=>p[0]),...data.buildings.map(p=>p.position[0]*scale)],zs=[...paths.out.map(p=>p[1]),...sitePoints.map(p=>p[1]),...data.buildings.map(p=>p.position[1]*scale)];
+ const sitePoints=Object.values(procession.sites).flatMap(site=>[site.loc(-45,-82),site.loc(158,-82),site.loc(-45,78),site.loc(158,78)]);const xs=[...paths.out.map(p=>p[0]),...sitePoints.map(p=>p[0]),...data.buildings.map(p=>p.position[0]*scale)],zs=[...paths.out.map(p=>p[1]),...sitePoints.map(p=>p[1]),...data.buildings.map(p=>p.position[1]*scale)];
  const minX=Math.min(...xs)-55,maxX=Math.max(...xs)+55,minZ=Math.min(...zs)-55,maxZ=Math.max(...zs)+55,center=new THREE.Vector3((minX+maxX)/2,0,(minZ+maxZ)/2);
  const ground=new THREE.Mesh(new THREE.BoxGeometry(maxX-minX,3,maxZ-minZ),groundMaterial);ground.position.set(center.x,-1.6,center.z);ground.receiveShadow=true;scene.add(ground);
  // Muted garden plots give the countryside depth without obscuring the route.
@@ -37,18 +40,20 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
   const slab=(u0,u1,z0,z1,mat,y)=>{const mesh=new THREE.Mesh(new THREE.BoxGeometry(u1-u0,.12,z1-z0),mat),p=site.loc((u0+u1)/2,(z0+z1)/2);mesh.position.set(p[0],y,p[1]);mesh.rotation.y=site.rotation;scene.add(mesh);};
   slab(-24,24,layout.gate-2,edge+1,trimMaterial,.12);slab(u[0]-1,u[1]+1,z[0]-1,z[1]+1,trimMaterial,.08);slab(u[0],u[1],z[0],z[1],lotMaterial,.11);
   for(const lane of [layout.entry,layout.exit])slab(lane-5,lane+5,z[1]-1,edge+1,lotMaterial,.12);
-  site.spots.forEach((p,i)=>{const [su,sz]=site.stall[i];for(const du of [-6.4,6.4])ribbon([site.loc(su+du,sz-7.5),site.loc(su+du,sz+7.5)],.34,lineMaterial,.24);});
+  site.spots.forEach((p,i)=>{const [su,sz]=site.stall[i];for(const du of [-7,7])ribbon([site.loc(su+du,sz-7.5),site.loc(su+du,sz+7.5)],.34,lineMaterial,.24);});
   // Painted arrows: in beside the marquee, out at the far end.
   const arrow=(u0,z0,direction)=>{const shape=new THREE.Shape();shape.moveTo(-.35,-2.4);shape.lineTo(.35,-2.4);shape.lineTo(.35,.6);shape.lineTo(1.2,.6);shape.lineTo(0,2.6);shape.lineTo(-1.2,.6);shape.lineTo(-.35,.6);const mesh=new THREE.Mesh(new THREE.ShapeGeometry(shape),lineMaterial),p=site.loc(u0,z0);mesh.rotation.set(-Math.PI/2,0,site.rotation+(direction>0?Math.PI:0));mesh.position.set(p[0],.26,p[1]);scene.add(mesh);};
   arrow(layout.entry,31,-1);arrow(layout.exit,31,1);
   if(side==='bride'){const apron=new THREE.Mesh(new THREE.CylinderGeometry(15,15,.1,36),roadMaterial),p=site.loc(20,layout.road+4);apron.position.set(p[0],.105,p[1]);scene.add(apron);}
-  const parkingSign=sign('P · BÃI ĐỖ XE HAI HỌ');parkingSign.scale.set(32,5.3,1);parkingSign.userData.maximum=420;const p=site.loc(76,z[0]-3);parkingSign.position.set(p[0],6,p[1]);scene.add(parkingSign);labels.push(parkingSign);
+  const parkingSign=sign('P · BÃI ĐỖ XE HAI HỌ');parkingSign.scale.set(32,5.3,1);parkingSign.userData.maximum=420;const p=site.loc(80,z[0]-3);parkingSign.position.set(p[0],6,p[1]);scene.add(parkingSign);labels.push(parkingSign);
  }
  const colors=['#fff7e7','#8e9d95','#aa7780','#b9aca2','#697a85','#d4bca1','#a4ada6','#b98c8c','#c5bcad','#7c8a95'];
  const vehicles=procession.fleet.map((v,i)=>{const model=createVehicle(THREE,{kind:v.kind,color:colors[i]});model.scale.setScalar(v.kind==='coach'?1.45:i===0?1.8:1.65);scene.add(model);return model;});
  const opening=procession.frame(0).actors;
  const couple=['groom','bride'].map(kind=>{const model=createWalker(THREE,{kind});model.scale.setScalar(1.45);scene.add(model);return model;});
  const crowd=createCrowd(THREE,opening.slice(2));scene.add(crowd.group);
+ const ceremony=createCeremony(THREE,layout);ceremony.group.position.copy(point(data.homes.groom.position));ceremony.group.rotation.y=data.homes.groom.rotation||0;scene.add(ceremony.group);
+ const confetti=createConfetti(THREE,procession.bursts);scene.add(confetti.group);
  // Local relatives are already at the tables of both homes in every scene.
  for(const site of Object.values(procession.sites)){const guests=procession.localGuests(),seated=createCrowd(THREE,guests,{fixed:true});seated.update(guests.map(g=>{const p=site.at(g.x,g.z);return {visible:true,x:p[0],y:.5,z:p[1],heading:g.heading+site.rotation,sit:1};}));scene.add(seated.group);}
  // The fleet shares one instanced mesh per part and paint, instead of ~30 draws per vehicle.
@@ -65,7 +70,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
   for(const {mesh,parts} of fleetParts.values()){let count=0;for(const part of parts)if(seen[part.index])mesh.setMatrixAt(count++,partMatrix.multiplyMatrices(part.anchor.matrixWorld,part.local));mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=true;}}
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=64;shadowCanvas.height=64;const shadowContext=shadowCanvas.getContext('2d'),gradient=shadowContext.createRadialGradient(32,32,3,32,32,31);gradient.addColorStop(0,'#3b30284a');gradient.addColorStop(1,'#3b302800');shadowContext.fillStyle=gradient;shadowContext.fillRect(0,0,64,64);const shadowTexture=new THREE.CanvasTexture(shadowCanvas);const vehicleShadows=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.8,12),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false}),10);vehicleShadows.renderOrder=1;scene.add(vehicleShadows);
  const convoyBadge=sign('ĐOÀN XE ĐÓN DÂU');convoyBadge.scale.set(27,4.5,1);scene.add(convoyBadge);
- let cameraAnimation=0,updating=false;let follow=true,shown=true,disposed=false,lastElapsed=0,initialized=false;let lastFrame={elapsed:0,phase:'out',selected:'groom'};const desired=new THREE.Vector3(),target=new THREE.Vector3();
+ let cameraAnimation=0,updating=false;let follow=true,shown=true,disposed=false,lastElapsed=0,initialized=false;let lastFrame={elapsed:0,phase:'out',selected:'groom'};const desired=new THREE.Vector3(),target=new THREE.Vector3(),shift=new THREE.Vector3();let riding=null;
  function size(){if(disposed)return;const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;
   // The controls cover the bottom of the scene, so centre the picture in what is left.
   const bar=host.parentElement?.querySelector('.wm-scene-toolbar')?.offsetHeight||0;camera.setViewOffset(rect.width,rect.height,0,Math.min(bar,rect.height*.4)/2,rect.width,rect.height);}
@@ -83,16 +88,22 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  function render(frame){lastFrame=frame;if(disposed||!shown)return;const elapsed=frame.elapsed||0;const now=performance.now(),step=Math.abs(elapsed-lastElapsed),running=initialized&&step>0&&step<500;if(running){pace(now);if(now-lastDraw<levels[level][1])return;}const delta=Math.min(100,now-lastDraw);lastDraw=now;let lead;
   const state=procession.frame(elapsed);host.dataset.stage=state.stage;host.dataset.fleetCount=String(state.fleetCount);
   vehicles.forEach((car,i)=>{const p=state.vehicles[i];car.position.set(p.x,.24,p.z);car.rotation.y=p.heading;car.userData.setPassengers?.(p.passengers);for(const wheel of car.userData.wheels||[])wheel.rotation.x=p.moving?elapsed*.004:0;dummy.position.set(p.x,.22,p.z);dummy.rotation.set(-Math.PI/2,0,-p.heading);dummy.scale.set(i===4||i===5||i===8||i===9?1.2:1,i===4||i===5||i===8||i===9?1.3:1,1);dummy.updateMatrix();vehicleShadows.setMatrixAt(i,dummy.matrix);if(i===0)lead={p,car,f:p};});
-  couple.forEach((person,i)=>{const p=state.actors[i];person.visible=p.visible;if(!p.visible)return;person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;person.userData.walk(elapsed,p.walking&&!reduced.matches);});
+  couple.forEach((person,i)=>{const p=state.actors[i];person.visible=p.visible;if(!p.visible)return;person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;person.userData.walk(elapsed,p.walking&&!reduced.matches);person.userData.gesture(p.raise,p.bow);});
+  ceremony.update(state.ritual,state.actors);if(!reduced.matches)confetti.update(elapsed);
   crowd.update(state.actors.slice(2),reduced.matches?0:elapsed);
   vehicleShadows.instanceMatrix.needsUpdate=true;
   convoyBadge.position.copy(lead.car.position).add(new THREE.Vector3(0,10.5,0));placeLabel(convoyBadge,180,Infinity);labels.forEach(label=>placeLabel(label,120,label.userData.maximum||Infinity));
   if(follow){const p=lead.p,cue=state.camera,sin=Math.sin(p.heading),cos=Math.cos(p.heading);
    // On the road, look back from ahead of the wedding car so the whole convoy is in view.
-   if(cue){target.set(...cue.look);desired.set(...cue.eye);}else{target.set(p.x-sin*20,2.5,p.z-cos*20);desired.set(p.x+sin*30+cos*34,30,p.z+cos*30-sin*34);}
+   if(cue){target.set(...cue.look);desired.set(...cue.eye);}else{
+    // A tall phone frame looks from further ahead and higher, so the cars line up down the screen.
+    const tall=Math.max(0,Math.min(1,(1.35-camera.aspect)/.5)),mix=(a,b)=>a+(b-a)*tall,ahead=mix(30,58),beside=mix(34,31),behind=mix(20,17);
+    target.set(p.x-sin*behind,2.5,p.z-cos*behind);desired.set(p.x+sin*ahead+cos*beside,mix(30,54),p.z+cos*ahead-sin*beside);}
    // Narrow screens need a little more distance to keep the same width in frame.
-   if(camera.aspect<1.35&&!(cue&&cue.eye[1]<12))desired.sub(target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(target);
-   const jump=!initialized||Math.abs(elapsed-lastElapsed)>500;camera.position.lerp(desired,jump||reduced.matches?1:1-Math.exp(-delta/690));controls.target.lerp(target,jump||reduced.matches?1:1-Math.exp(-delta/530));camera.lookAt(controls.target);}
+   if(cue&&camera.aspect<1.35&&cue.eye[1]>=12)desired.sub(target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(target);
+   const jump=!initialized||Math.abs(elapsed-lastElapsed)>500;
+   // Travel with the car first and ease only the framing, or the camera trails and the car slides out of view.
+   if(!cue&&riding&&!jump){shift.set(p.x-riding.x,0,p.z-riding.z);camera.position.add(shift);controls.target.add(shift);}riding=cue?null:{x:p.x,z:p.z};camera.position.lerp(desired,jump||reduced.matches?1:1-Math.exp(-delta/690));controls.target.lerp(target,jump||reduced.matches?1:1-Math.exp(-delta/530));camera.lookAt(controls.target);}
   initialized=true;lastElapsed=elapsed;updating=true;controls.update();updating=false;draw();
  }
  // Orbiting while paused draws at most once per frame; while playing, the journey already does.
