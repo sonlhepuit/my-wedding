@@ -456,21 +456,21 @@ export function createCrowd(THREE, looks, { fixed = false } = {}) {
   const shoulders = [-.36, .36].map(x => node(upper, x, .57, 0)), arms = shoulders.map(s => part(s, 0, -.33, 0, .16, .74, .18));
   const hair = part(upper, 0, 1.02, -.04, .28, .31, .26), face = part(upper, 0, .97, .06, .23, .26, .23), gown = part(root, 0, .68, 0, .3, .95, .24);
   const none = new THREE.Matrix4().makeScale(0, 0, 0), size = 1.35;
-  function update(states, time = 0) {
+  function update(states, time = 0, settled = true) {
     states.forEach((p, i) => {
       if (!p.visible) { for (let k = 0; k < LIMBS; k++) limbs.setMatrixAt(i * LIMBS + k, none); for (let k = 0; k < BALLS; k++) balls.setMatrixAt(i * BALLS + k, none); gowns.setMatrixAt(i, none); return; }
       const sit = p.sit || 0, swing = p.walking ? Math.sin(time * .009 + i * 1.7) * .5 : 0, scale = size * (people[i].woman ? .95 : 1);
       root.position.set(p.x, p.y - sit * .47, p.z); root.rotation.y = p.heading; root.scale.setScalar(scale);
       hips.forEach((h, k) => { h.rotation.x = -sit * 1.5 + (k ? swing : -swing); knees[k].rotation.x = sit * 1.5 + (p.walking ? Math.max(0, k ? -swing : swing) * .8 : 0); });
       const raise = p.raise || 0; upper.rotation.x = p.bow || 0;
-      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8 - raise * 1.35; s.rotation.z = (k ? 1 : -1) * (.1 - raise * .38); });
+      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8 - raise * 1.35 * (k ? 1 - (p.drink || 0) * .9 : 1); s.rotation.z = (k ? 1 : -1) * (.1 - Math.min(1, raise) * (.38 + (k ? -.38 : .3) * (p.drink || 0))); s.scale.y = 1 - (k ? 0 : p.drink || 0) * .33; });
       gown.scale.set(.3, .95 * (1 - sit * .55), .24); gown.position.y = .68 + sit * .32;
       root.updateMatrixWorld(true);
       [torso, ...thighs, ...shins, ...arms].forEach((o, k) => limbs.setMatrixAt(i * LIMBS + k, o.matrixWorld));
       balls.setMatrixAt(i * BALLS, hair.matrixWorld); balls.setMatrixAt(i * BALLS + 1, face.matrixWorld);
       gowns.setMatrixAt(i, people[i].woman ? gown.matrixWorld : none);
     });
-    for (const mesh of [limbs, balls, gowns]) { mesh.instanceMatrix.needsUpdate = true; if (fixed) mesh.computeBoundingSphere(); }
+    for (const mesh of [limbs, balls, gowns]) { mesh.instanceMatrix.needsUpdate = true; if (fixed && settled) mesh.computeBoundingSphere(); }
   }
   return { group, update };
 }
@@ -547,7 +547,7 @@ export function createWalker(THREE,{kind='guest',family=0}={}) {
  const bouquet=bride?mesh(upper,sphere,palette.rose,[.24,.17,.35],[.24,.2,.2]):null;
  person.add(upper);compact(upper);compact(person);
  person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);
- person.userData.gesture=(raise=0,bow=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>arm.rotation.set(-1.35*raise,0,(i?1:-1)*(.12-Math.min(1,raise)*.4)));if(bouquet)bouquet.visible=raise<.05;};
+ person.userData.gesture=(raise=0,bow=0,drink=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>{arm.rotation.set(-1.35*raise*(i?1-drink*.9:1),0,(i?1:-1)*(.12-Math.min(1,raise)*(.4+(i?-.4:.3)*drink)));arm.scale.y=1-(i?0:drink)*.33;});if(bouquet)bouquet.visible=raise<.05;};
  person.userData.gesture();return person;
 }
 
@@ -597,11 +597,13 @@ export function createCeremony(THREE, layout) {
   compact(fixed); group.add(fixed);
   // Savings: polymer notes and gold coins travel from the giver's hands into the slot.
   const notes = batch(box, material('#5f9f86', { emissive: '#2c5a48', emissiveIntensity: .25 }), 8, true), coins = batch(cylinder, material('#e2b13c', { metalness: .5, roughness: .35, emissive: '#7a5208', emissiveIntensity: .3 }), 8, true);
-  const toastCups = batch(bowl, glass, 6, true), toastWine = batch(fill, wine, 6, true), toastStems = batch(cylinder, palette.chrome, 6, true); toastCups.renderOrder = 3;
+  // Hand-held glasses for the parents, the couple and, for the last toast, the whole hall.
+  const HANDS = 150, toast = [batch(cylinder, palette.chrome, HANDS, true), batch(bowl, glass, HANDS, true), batch(fill, wine, HANDS, true)], toastGroup = new THREE.Group(); toast[1].renderOrder = 3; toastGroup.add(...toast);
+  const sip = new THREE.Object3D(); sip.rotation.order = 'YXZ';
   const hand = new THREE.Vector3(), slot = [layout.piggy[0], floor + plinth + 1.6, layout.piggy[1]];
   const reach = p => { group.updateWorldMatrix(true, false); hand.set(p.x + Math.sin(p.heading) * 1.12, p.y + 2.1, p.z + Math.cos(p.heading) * 1.12); return group.worldToLocal(hand); };
   let filled = -1;
-  function update(ritual, actors) {
+  function update(ritual, actors, hall = []) {
     const pouring = ritual.pour > 0 && ritual.pour < 1; bottle.visible = pouring; stream.visible = pouring;
     if (ritual.pour !== filled) { filled = ritual.pour; glasses.forEach((g, i) => { const k = Math.max(0, Math.min(1, ritual.pour * 4 - (3 - g.tier))); if (k) place(drinks, i, g.x, g.y + .19 + .09 * k, g.z, .17, .18 * k, .17); else drinks.setMatrixAt(i, none); }); drinks.instanceMatrix.needsUpdate = true; }
     let bump = 0; const moving = ritual.gifts.some(g => g.progress > 0 && g.progress < 1); notes.visible = coins.visible = moving;
@@ -612,12 +614,18 @@ export function createCeremony(THREE, layout) {
       if (i % 3 === 2) place(coins, i, x, y, z, .24, .05, .24, Math.PI / 2, 0, .5); else place(notes, i, x, y, z, .06, .32, .66, 0, .5, (1 - k) * 1.2);
     }); notes.instanceMatrix.needsUpdate = coins.instanceMatrix.needsUpdate = true; }
     pig.scale.set(1 + bump * .05, 1 - bump * .06, 1 + bump * .05);
-    const holders = actors.filter(a => a.visible && a.hold === 'glass' && a.raise > .25); toastCups.visible = toastWine.visible = toastStems.visible = holders.length > 0;
-    for (let i = 0; i < 6; i++) { if (!holders[i]) { for (const m of [toastCups, toastWine, toastStems]) m.setMatrixAt(i, none); continue; }
-      const h = reach(holders[i]); place(toastStems, i, h.x, h.y + .06, h.z, .03, .2, .03); place(toastCups, i, h.x, h.y + .28, h.z, .15, .26, .15); place(toastWine, i, h.x, h.y + .25, h.z, .12, .15, .12); }
-    for (const m of [toastCups, toastWine, toastStems]) m.instanceMatrix.needsUpdate = true;
+    let held = 0;
+    for (const list of [actors, hall]) for (const p of list) {
+      if (!p.visible || p.hold !== 'glass' || !(p.raise > .25) || held >= HANDS) continue;
+      const angle = 1.35 * p.raise, drink = p.drink || 0, arm = .74 * (1 - drink * .33), tilt = drink * 1.05, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
+      const ahead = (arm * Math.sin(angle) + .06) * 1.4 + Math.sin(p.bow || 0) * .9, y = p.y - (p.sit || 0) * .63 + (1.52 - arm * Math.cos(angle)) * 1.4 - (p.bow || 0) * .55;
+      sip.rotation.set(-tilt, p.heading, 0);
+      const put = (m, up, sx, sy) => { const back = Math.sin(tilt) * up; sip.position.set(p.x + sin * (ahead - back), y + Math.cos(tilt) * up, p.z + cos * (ahead - back)); sip.scale.set(sx, sy, sx); sip.updateMatrix(); m.setMatrixAt(held, sip.matrix); };
+      put(toast[0], .08, .03, .2); put(toast[1], .3, .15, .26); put(toast[2], .27, .12, .15 * (1 - drink * .7)); held++;
+    }
+    for (const m of toast) { m.count = held; m.visible = held > 0; if (held) m.instanceMatrix.needsUpdate = true; }
   }
-  return { group, update };
+  return { group, toast: toastGroup, update };
 }
 
 // Petal and paper cannons. Every piece is a pure function of time, so seeking stays exact.

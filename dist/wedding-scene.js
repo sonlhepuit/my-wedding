@@ -1,11 +1,11 @@
 import * as THREE from './vendor/three/three.bundle.min.js';
 // The scene brings its own choreography, so a page kept open or cached from an earlier
 // release never pairs an old wedding-journey.js with this file.
-import './wedding-journey.js?v=procession-5';
-import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti} from './wedding-scene-models.js?v=procession-5';
+import './wedding-journey.js?v=procession-6';
+import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti} from './wedding-scene-models.js?v=procession-6';
 
 export async function createWeddingScene(host,{onError,onOrbit}={}){
- const response=await fetch(new URL('./wedding-scene.json?v=procession-5',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
+ const response=await fetch(new URL('./wedding-scene.json?v=procession-6',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
  const mobile=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.25:1.5));renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#f1ece1');host.append(renderer.domElement);
  renderer.domElement.setAttribute('aria-label','Sa bàn 3D đoàn xe đón dâu');renderer.domElement.setAttribute('role','img');
@@ -52,10 +52,12 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  const opening=procession.frame(0).actors;
  const couple=['groom','bride'].map(kind=>{const model=createWalker(THREE,{kind});model.scale.setScalar(1.45);scene.add(model);return model;});
  const crowd=createCrowd(THREE,opening.slice(2));scene.add(crowd.group);
- const ceremony=createCeremony(THREE,layout);ceremony.group.position.copy(point(data.homes.groom.position));ceremony.group.rotation.y=data.homes.groom.rotation||0;scene.add(ceremony.group);
+ const ceremony=createCeremony(THREE,layout);ceremony.group.position.copy(point(data.homes.groom.position));ceremony.group.rotation.y=data.homes.groom.rotation||0;scene.add(ceremony.group,ceremony.toast);
  const confetti=createConfetti(THREE,procession.bursts);scene.add(confetti.group);
  // Local relatives are already at the tables of both homes in every scene.
- for(const site of Object.values(procession.sites)){const guests=procession.localGuests(),seated=createCrowd(THREE,guests,{fixed:true});seated.update(guests.map(g=>{const p=site.at(g.x,g.z);return {visible:true,x:p[0],y:.5,z:p[1],heading:g.heading+site.rotation,sit:1};}));scene.add(seated.group);}
+ let hall=null;for(const site of Object.values(procession.sites)){const guests=procession.localGuests(),seated=createCrowd(THREE,guests,{fixed:true});const states=guests.map(g=>{const p=site.at(g.x,g.z);return {visible:true,x:p[0],y:.5,z:p[1],heading:g.heading+site.rotation,sit:1};});seated.update(states);scene.add(seated.group);if(site.side==='groom')hall={seated,guests,base:states,states:states.map(p=>({...p})),active:false,skip:false};}
+ // The guests at the groom's tables only move for the toast; at half rate that is plenty.
+ function toastHall(elapsed,jumped){const now=elapsed>315700&&elapsed<323000;if(!now&&!hall.active)return;hall.skip=!hall.skip;if(now&&hall.active&&hall.skip&&!jumped)return;hall.active=now;hall.states.forEach((p,i)=>{const b=hall.base[i],c=procession.cheerAt(elapsed,(i*83)%450);p.x=b.x+Math.sin(b.heading)*.35*c.stand;p.z=b.z+Math.cos(b.heading)*.35*c.stand;p.heading=b.heading+procession.turnToStage(hall.guests[i].heading,hall.guests[i].x,hall.guests[i].z)*c.stand;p.sit=1-c.stand;p.raise=c.raise;p.drink=c.drink;p.hold=c.hold;});hall.seated.update(hall.states,0,false);}
  // The fleet shares one instanced mesh per part and paint, instead of ~30 draws per vehicle.
  const fleetParts=new Map(),inverse=new THREE.Matrix4(),partMatrix=new THREE.Matrix4();
  vehicles.forEach((car,index)=>{car.updateMatrixWorld(true);const wheels=new Set(car.userData.wheels),people=new Set([car.userData.groom,car.userData.bride]),taken=[];
@@ -88,16 +90,18 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  function render(frame){lastFrame=frame;if(disposed||!shown)return;const elapsed=frame.elapsed||0;const now=performance.now(),step=Math.abs(elapsed-lastElapsed),running=initialized&&step>0&&step<500;if(running){pace(now);if(now-lastDraw<levels[level][1])return;}const delta=Math.min(100,now-lastDraw);lastDraw=now;let lead;
   const state=procession.frame(elapsed);host.dataset.stage=state.stage;host.dataset.fleetCount=String(state.fleetCount);
   vehicles.forEach((car,i)=>{const p=state.vehicles[i];car.position.set(p.x,.24,p.z);car.rotation.y=p.heading;car.userData.setPassengers?.(p.passengers);for(const wheel of car.userData.wheels||[])wheel.rotation.x=p.moving?elapsed*.004:0;dummy.position.set(p.x,.22,p.z);dummy.rotation.set(-Math.PI/2,0,-p.heading);dummy.scale.set(i===4||i===5||i===8||i===9?1.2:1,i===4||i===5||i===8||i===9?1.3:1,1);dummy.updateMatrix();vehicleShadows.setMatrixAt(i,dummy.matrix);if(i===0)lead={p,car,f:p};});
-  couple.forEach((person,i)=>{const p=state.actors[i];person.visible=p.visible;if(!p.visible)return;person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;person.userData.walk(elapsed,p.walking&&!reduced.matches);person.userData.gesture(p.raise,p.bow);});
-  ceremony.update(state.ritual,state.actors);if(!reduced.matches)confetti.update(elapsed);
+  couple.forEach((person,i)=>{const p=state.actors[i];person.visible=p.visible;if(!p.visible)return;person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;person.userData.walk(elapsed,p.walking&&!reduced.matches);person.userData.gesture(p.raise,p.bow,p.drink);});
+  toastHall(elapsed,!running);ceremony.update(state.ritual,state.actors,hall.active?hall.states:[]);if(!reduced.matches)confetti.update(elapsed);
   crowd.update(state.actors.slice(2),reduced.matches?0:elapsed);
   vehicleShadows.instanceMatrix.needsUpdate=true;
   convoyBadge.position.copy(lead.car.position).add(new THREE.Vector3(0,10.5,0));placeLabel(convoyBadge,180,Infinity);labels.forEach(label=>placeLabel(label,120,label.userData.maximum||Infinity));
   if(follow){const p=lead.p,cue=state.camera,sin=Math.sin(p.heading),cos=Math.cos(p.heading);
    // On the road, look back from ahead of the wedding car so the whole convoy is in view.
-   if(cue){target.set(...cue.look);desired.set(...cue.eye);}else{
+   const tall=Math.max(0,Math.min(1,(1.35-camera.aspect)/.5));
+   // The caption and controls leave a small window, smallest on phones: step back and aim higher for close shots.
+   if(cue){target.set(...cue.look);desired.set(...cue.eye);if(cue.back>1){const share=.35+.65*tall;desired.sub(target).multiplyScalar(1+(cue.back-1)*share).add(target);target.y+=1.3*share;desired.y+=1.3*share;}}else{
     // A tall phone frame looks from further ahead and higher, so the cars line up down the screen.
-    const tall=Math.max(0,Math.min(1,(1.35-camera.aspect)/.5)),mix=(a,b)=>a+(b-a)*tall,ahead=mix(30,58),beside=mix(34,31),behind=mix(20,17);
+    const mix=(a,b)=>a+(b-a)*tall,ahead=mix(30,58),beside=mix(34,31),behind=mix(20,17);
     target.set(p.x-sin*behind,2.5,p.z-cos*behind);desired.set(p.x+sin*ahead+cos*beside,mix(30,54),p.z+cos*ahead-sin*beside);}
    // Narrow screens need a little more distance to keep the same width in frame.
    if(cue&&camera.aspect<1.35&&cue.eye[1]>=12)desired.sub(target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(target);
