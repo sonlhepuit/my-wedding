@@ -1,16 +1,16 @@
-import * as THREE from './vendor/three/three.bundle.min.js?v=procession-7';
+import * as THREE from './vendor/three/three.bundle.min.js?v=procession-8';
 // The scene brings its own choreography, so a page kept open or cached from an earlier
 // release never pairs an old wedding-journey.js with this file.
-import './wedding-journey.js?v=procession-7';
-import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti,createGown} from './wedding-scene-models.js?v=procession-7';
+import './wedding-journey.js?v=procession-8';
+import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti,createGown} from './wedding-scene-models.js?v=procession-8';
 
 export async function createWeddingScene(host,{onError,onOrbit}={}){
- const response=await fetch(new URL('./wedding-scene.json?v=procession-7',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
+ const response=await fetch(new URL('./wedding-scene.json?v=procession-8',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
  const mobile=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.25:1.5));renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#f1ece1');host.append(renderer.domElement);
  renderer.domElement.setAttribute('aria-label','Sa bàn 3D đoàn xe đón dâu');renderer.domElement.setAttribute('role','img');
  const scene=new THREE.Scene();scene.background=new THREE.Color('#f1ece1');scene.fog=new THREE.Fog('#f1ece1',900,3400);
- const camera=new THREE.PerspectiveCamera(42,1,.5,3600),controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.1;controls.minDistance=12;controls.maxDistance=2300;controls.rotateSpeed=.65;controls.panSpeed=.8;controls.zoomSpeed=.75;controls.screenSpacePanning=true;controls.maxPolarAngle=Math.PI*.46;controls.minPolarAngle=.15;controls.enablePan=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_ROTATE;renderer.domElement.style.touchAction='none';
+ const camera=new THREE.PerspectiveCamera(42,1,.5,3600),controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.1;controls.minDistance=8;controls.maxDistance=2300;controls.rotateSpeed=mobile?.8:.65;controls.panSpeed=.8;controls.zoomSpeed=.75;controls.screenSpacePanning=true;controls.maxPolarAngle=Math.PI*.46;controls.minPolarAngle=.15;controls.enablePan=true;controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;renderer.domElement.style.touchAction='none';
  const hemi=new THREE.HemisphereLight('#fffaf0','#81917b',1.8);scene.add(hemi);const sun=new THREE.DirectionalLight('#fff0d1',2.1);sun.position.set(-100,240,130);sun.castShadow=false;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-280,right:280,top:280,bottom:-280,near:1,far:700});sun.shadow.bias=-.0005;scene.add(sun);
  const scale=data.sceneScale||.15,point=p=>new THREE.Vector3(p[0]*scale,0,p[1]*scale),paths={out:data.routes.out.map(p=>[p[0]*scale,p[1]*scale]),back:data.routes.back.map(p=>[p[0]*scale,p[1]*scale])};
  const procession=window.WeddingJourney.createProcession(data);
@@ -81,11 +81,18 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  const shadowCanvas=document.createElement('canvas');shadowCanvas.width=64;shadowCanvas.height=64;const shadowContext=shadowCanvas.getContext('2d'),gradient=shadowContext.createRadialGradient(32,32,3,32,32,31);gradient.addColorStop(0,'#3b30284a');gradient.addColorStop(1,'#3b302800');shadowContext.fillStyle=gradient;shadowContext.fillRect(0,0,64,64);const shadowTexture=new THREE.CanvasTexture(shadowCanvas);const vehicleShadows=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.8,12),new THREE.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false}),10);vehicleShadows.renderOrder=1;scene.add(vehicleShadows);
  const convoyBadge=sign('ĐOÀN XE ĐÓN DÂU');convoyBadge.scale.set(27,4.5,1);scene.add(convoyBadge);
  let cameraAnimation=0,updating=false;let follow=true,shown=true,disposed=false,lastElapsed=0,initialized=false;let lastFrame={elapsed:0,phase:'out',selected:'groom'};const desired=new THREE.Vector3(),target=new THREE.Vector3(),shift=new THREE.Vector3();let riding=null,shot=null;
+ // Dragging or pinching takes over the framing while the camera keeps travelling with the car.
+ let manual=false,holding=false,lastTouch=0,owed=0,span=0,moved=false,press=null;const anchor=new THREE.Vector3();
+ function takeOver(){lastTouch=performance.now();if(follow&&!manual){manual=true;moved=false;owed=0;span=camera.position.distanceTo(controls.target);}}
+ // Zoom towards the wedding car, not the middle of the convoy behind it.
+ function zoomOnCar(){const now=camera.position.distanceTo(controls.target),f=now/(span||now);span=now;if(!riding||Math.abs(f-1)<1e-4)return;shift.set((controls.target.x-riding.x)*(f-1),0,(controls.target.z-riding.z)*(f-1));camera.position.add(shift);controls.target.add(shift);}
  function size(){if(disposed)return;const rect=host.getBoundingClientRect();if(!rect.width||!rect.height)return;renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;
   // The controls cover the bottom of the scene, so centre the picture in what is left.
   const bar=host.parentElement?.querySelector('.wm-scene-toolbar')?.offsetHeight||0;camera.setViewOffset(rect.width,rect.height,0,Math.min(bar,rect.height*.4)/2,rect.width,rect.height);}
+ // Panning may not lose the subject, sink below the ground or leave the map.
+ function keepInView(centre,reach){const v=controls.target;shift.copy(v);if(centre){v.x=Math.max(centre.x-reach,Math.min(centre.x+reach,v.x));v.z=Math.max(centre.z-reach,Math.min(centre.z+reach,v.z));}else{v.x=Math.max(minX,Math.min(maxX,v.x));v.z=Math.max(minZ,Math.min(maxZ,v.z));}v.y=Math.max(0,Math.min(centre?16:30,v.y));camera.position.add(v).sub(shift);}
  // Look across the road from the side both houses face, so both homes fit in frame.
- function overview(){follow=false;const a=procession.sites.groom.at(0,20),b=procession.sites.bride.at(0,20),span=Math.hypot(a[0]-b[0],a[1]-b[1])*.7,distance=span/(Math.tan(camera.fov*Math.PI/360)*Math.min(1.8,camera.aspect));controls.target.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);camera.position.copy(controls.target).add(new THREE.Vector3(.5,.72,.5).multiplyScalar(distance));camera.lookAt(controls.target);controls.update();render(lastFrame);}
+ function overview(){follow=manual=false;const a=procession.sites.groom.at(0,20),b=procession.sites.bride.at(0,20),span=Math.hypot(a[0]-b[0],a[1]-b[1])*.7,distance=span/(Math.tan(camera.fov*Math.PI/360)*Math.min(1.8,camera.aspect));controls.target.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);camera.position.copy(controls.target).add(new THREE.Vector3(.5,.72,.5).multiplyScalar(distance));camera.lookAt(controls.target);controls.update();render(lastFrame);}
  function placeLabel(label,minimum,maximum){const away=camera.position.distanceTo(label.position);label.visible=!follow&&away>minimum&&away<maximum;label.userData.size??=label.scale.clone();label.scale.copy(label.userData.size).multiplyScalar(Math.max(1,away/330));}
  // Match depth precision and haze to the viewing distance, so road layers never flicker.
  function draw(){const near=Math.max(.5,Math.min(60,camera.position.y*.12)),away=camera.position.distanceTo(controls.target);if(Math.abs(near-camera.near)>camera.near*.1){camera.near=near;camera.updateProjectionMatrix();}scene.fog.near=Math.max(900,away*1.5);scene.fog.far=scene.fog.near*3.6;drawFleet();renderer.render(scene,camera);}
@@ -115,20 +122,32 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
    // Narrow screens need a little more distance to keep the same width in frame.
    if(cue&&camera.aspect<1.35&&cue.eye[1]>=12)desired.sub(target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(target);
    // Cut, rather than swing through the floor, when the next shot looks the other way.
-   const fresh=cue&&shot!==cue.start,ahead=ray.copy(target).sub(desired).setY(0).normalize(),facing=shift.copy(controls.target).sub(camera.position).setY(0).normalize(),cut=fresh&&ahead.dot(facing)<-.15;shot=cue?cue.start:null;
+   const fresh=cue&&shot!==cue.start,ahead=ray.copy(target).sub(desired).setY(0).normalize(),facing=shift.copy(controls.target).sub(camera.position).setY(0).normalize(),cut=fresh&&ahead.dot(facing)<-.15,here=cue?cue.start:null;
+   // The guest's own angle lasts for the whole drive, or until the ceremony moves on to another shot.
+   if(here!==shot)moved=true;if(manual&&moved&&!holding&&(here!==shot&&(!cue||shot===null||step>500)||performance.now()-lastTouch>4000))manual=false;shot=here;
    const jump=!initialized||cut||Math.abs(elapsed-lastElapsed)>500;
    // Travel with the car first and ease only the framing, or the camera trails and the car slides out of view.
-   if(!cue&&riding&&!jump){shift.set(p.x-riding.x,0,p.z-riding.z);camera.position.add(shift);controls.target.add(shift);}riding=cue?null:{x:p.x,z:p.z};camera.position.lerp(desired,jump||reduced.matches?1:1-Math.exp(-delta/690));controls.target.lerp(target,jump||reduced.matches?1:1-Math.exp(-delta/530));camera.lookAt(controls.target);}
+   if(!cue&&riding&&(manual||!jump)){shift.set(p.x-riding.x,0,p.z-riding.z);camera.position.add(shift);controls.target.add(shift);
+    if(manual){owed+=Math.atan2(Math.sin(p.heading-riding.heading),Math.cos(p.heading-riding.heading));const turn=owed*(jump?1:1-Math.exp(-delta/600));owed-=turn;for(const v of [camera.position,controls.target]){v.x-=p.x;v.z-=p.z;v.applyAxisAngle(up,turn);v.x+=p.x;v.z+=p.z;}}}
+   riding=cue?null:{x:p.x,z:p.z,heading:p.heading};
+   if(manual&&!cue)zoomOnCar();
+   if(manual)keepInView(cue?anchor.set(...cue.look):anchor.set(p.x,2,p.z),42);
+   else{camera.position.lerp(desired,jump||reduced.matches?1:1-Math.exp(-delta/690));controls.target.lerp(target,jump||reduced.matches?1:1-Math.exp(-delta/530));}
+   camera.lookAt(controls.target);}
   initialized=true;lastElapsed=elapsed;updating=true;controls.update();updating=false;draw();
  }
  // Orbiting while paused draws at most once per frame; while playing, the journey already does.
- function controlsChange(){if(updating||follow||disposed||!shown||cameraAnimation||performance.now()-lastCall<60)return;cameraAnimation=requestAnimationFrame(glide);}
- function glide(){cameraAnimation=0;if(disposed||!shown||follow)return;updating=true;const moved=controls.update();updating=false;draw();if(moved)controlsChange();}
- controls.addEventListener('change',controlsChange);controls.addEventListener('start',()=>{if(follow){follow=false;onOrbit?.();}});
+ function controlsChange(){if(updating||(follow&&!manual)||disposed||!shown||cameraAnimation||performance.now()-lastCall<60)return;cameraAnimation=requestAnimationFrame(glide);}
+ function glide(){cameraAnimation=0;if(disposed||!shown||(follow&&!manual))return;updating=true;const moved=controls.update();if(!follow)keepInView();else zoomOnCar();updating=false;draw();if(moved)controlsChange();}
+ controls.addEventListener('change',controlsChange);controls.addEventListener('start',()=>{holding=true;});controls.addEventListener('end',()=>{holding=false;lastTouch=performance.now();});
+ // A tap is not a drag: only take over once the finger has really moved.
+ const pressed=event=>{press={x:event.clientX,y:event.clientY};},dragged=event=>{if(holding&&press&&(manual||Math.hypot(event.clientX-press.x,event.clientY-press.y)>5))takeOver();};renderer.domElement.addEventListener('pointerdown',pressed);renderer.domElement.addEventListener('pointermove',dragged);
+ // The wheel scrolls the invitation; zoom with Ctrl held, or freely in full screen.
+ const wheel=event=>{controls.enableZoom=Boolean(event.ctrlKey||event.metaKey||document.fullscreenElement||host.closest('.wm-fullscreen-open'));if(controls.enableZoom)takeOver();},wheeled=()=>{controls.enableZoom=true;};host.addEventListener('wheel',wheel,{capture:true,passive:true});host.addEventListener('wheel',wheeled,{passive:true});
  const observer=new ResizeObserver(()=>{size();if(shown)render(lastFrame);});observer.observe(host);
  const lost=event=>{event.preventDefault();onError?.(new Error('WebGL context lost'));};renderer.domElement.addEventListener('webglcontextlost',lost);
  size();camera.position.set(50,50,50);
  // Prepare the spotlight's shaders early, so the lights dim without a hitch.
  spot.visible=beam.visible=true;const warmed=renderer.compileAsync(scene,camera);spot.visible=beam.visible=false;warmed.catch(()=>{});
- return {render,zoom(factor){follow=false;camera.position.sub(controls.target).multiplyScalar(factor).clampLength(controls.minDistance,controls.maxDistance).add(controls.target);controls.update();render(lastFrame);onOrbit?.();},setVisible(value){shown=value;if(value){size();render(lastFrame);}},setCamera(mode){follow=mode==='follow';initialized=false;if(follow)render(lastFrame);else overview();},focus(side){follow=false;const site=procession.sites[side],look=site.loc(34,0),eye=site.loc(-22,132);controls.target.set(look[0],2,look[1]);camera.position.set(eye[0],96,eye[1]);if(camera.aspect<1.35)camera.position.sub(controls.target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(controls.target);controls.update();render(lastFrame);},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(cameraAnimation);observer.disconnect();controls.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const mat of Array.isArray(object.material)?object.material:object.material?[object.material]:[]){materials.add(mat);for(const value of Object.values(mat))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());renderer.dispose();renderer.domElement.remove();}};
+ return {render,zoom(factor){takeOver();camera.position.sub(controls.target).multiplyScalar(factor).clampLength(controls.minDistance,controls.maxDistance).add(controls.target);updating=true;controls.update();updating=false;if(!follow)onOrbit?.();render(lastFrame);},setVisible(value){shown=value;if(value){size();render(lastFrame);}},setCamera(mode){manual=false;follow=mode==='follow';initialized=false;if(follow)render(lastFrame);else overview();},focus(side){follow=manual=false;const site=procession.sites[side],look=site.loc(34,0),eye=site.loc(-22,132);controls.target.set(look[0],2,look[1]);camera.position.set(eye[0],96,eye[1]);if(camera.aspect<1.35)camera.position.sub(controls.target).multiplyScalar(Math.min(1.65,1.35/camera.aspect)).add(controls.target);controls.update();render(lastFrame);},dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(cameraAnimation);observer.disconnect();host.removeEventListener('wheel',wheel,{capture:true});host.removeEventListener('wheel',wheeled);controls.dispose();renderer.domElement.removeEventListener('webglcontextlost',lost);const geometries=new Set(),materials=new Set(),textures=new Set();scene.traverse(object=>{if(object.geometry)geometries.add(object.geometry);for(const mat of Array.isArray(object.material)?object.material:object.material?[object.material]:[]){materials.add(mat);for(const value of Object.values(mat))if(value?.isTexture)textures.add(value);}});geometries.forEach(g=>g.dispose());textures.forEach(t=>t.dispose());materials.forEach(m=>m.dispose());renderer.dispose();renderer.domElement.remove();}};
 }
