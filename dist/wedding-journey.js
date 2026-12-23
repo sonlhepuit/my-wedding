@@ -57,7 +57,8 @@ const BURSTS=[
 // Site frame, in scene units. u runs along the road towards the car park, z from the
 // house (negative) to the road. The bride's site is the mirror image of the groom's.
 // Fireworks behind the groom's marquee: when each line of the greeting bursts open.
-const FIREWORKS={start:327800,lines:[[330000,'CHÚC MỪNG'],[331100,'HẠNH PHÚC']],heart:332200};
+// The messages take turns, `step` apart, and the show repeats for as long as the scene is watched.
+const FIREWORKS={start:327800,first:330000,step:9000,messages:[['CHÚC MỪNG','HẠNH PHÚC'],['HỒNG SƠN','LAN ANH'],['23.01.2027','THỨ BẢY'],['TRĂM NĂM','HẠNH PHÚC']]};
 const LAYOUT={road:46,lane:3.6,roadWidth:15,beyond:150,gate:18,stageFront:-37,stage:-41,brideDoor:11.5,walkway:37.4,
  tableRows:[10,2,-6,-14,-22,-30],tableColumns:[-15.6,-7.4,7.4,15.6],chair:2.7,
  entry:34,exit:135,stalls:[48,64,80,96,112],stallRows:[4,-24],lot:{u:[26,142],z:[-46,26]},

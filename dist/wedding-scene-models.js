@@ -749,43 +749,50 @@ export function createBouquet(THREE) {
   return { group, update(at) { group.visible = Boolean(at); if (at) group.position.set(...at); } };
 }
 
-// The closing fireworks: rockets climb behind the marquee, and their sparks settle into the
-// greeting. The whole show is a function of time on the graphics card, so seeking stays exact.
+// The closing fireworks: rockets climb behind the marquee, and their sparks settle into one
+// message after another. Every spark repeats on its own period, so the show never runs out, yet it
+// stays a function of time on the graphics card and seeking stays exact.
 export function createFireworks(THREE, plan) {
-  const goal = [], from = [], tint = [], info = [], colors = { gold: [1, .78, .38], rose: [1, .42, .55], white: [1, .95, .86], pink: [1, .62, .74] };
+  const goal = [], from = [], tint = [], info = [], lives = [], colors = { gold: [1, .78, .38], rose: [1, .42, .55], white: [1, .95, .86], pink: [1, .62, .74] };
+  const TEXT = 0, BURST = 1, TRAIL = 2, TEXT_TRAIL = 3, lap = plan.step * plan.messages.length / 1000, first = (plan.first - plan.start) / 1000;
   let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  // info: birth time, kind (0 greeting, 1 burst, 2 rocket trail), size, random phase
-  const add = (target, origin, color, birth, kind, size) => { goal.push(...target); from.push(...origin); tint.push(...color); info.push(birth, kind, size, random()); };
-  const Z = -110, rocket = (x, y, birth, color) => { for (let i = 0; i < 26; i++) add([x, y, Z], [x + (random() - .5) * 6, 4, Z], color, birth - 1000 + i * 14, 2, 1.7 - i * .045); };
-  const burst = (x, y, birth, color, power, count = 90) => { rocket(x, y, birth, color); for (let i = 0; i < count; i++) { const u = random() * 2 - 1, a = random() * Math.PI * 2, r = Math.sqrt(1 - u * u), s = power * (.82 + random() * .18); add([Math.cos(a) * r * s, u * s, Math.sin(a) * r * s * .5], [x, y, Z], random() < .22 ? colors.white : color, birth, 1, 1.35); } };
+  // Times are seconds from the start of the show: phones lose precision on large numbers.
+  // info: birth, kind, size, random phase; life: how long a letter's spark stays lit.
+  const add = (target, origin, color, birth, kind, size, life = 1) => { goal.push(...target); from.push(...origin); tint.push(...color); info.push(birth, kind, size, random()); lives.push(life); };
+  const Z = -110, rocket = (x, y, birth, color, kind) => { for (let i = 0; i < 26; i++) add([x, y, Z], [x + (random() - .5) * 6, 4, Z], color, birth - 1 + i * .014, kind, 1.7 - i * .045); };
+  const burst = (x, y, birth, color, power, count = 90) => { rocket(x, y, birth, color, TRAIL); for (let i = 0; i < count; i++) { const u = random() * 2 - 1, a = random() * Math.PI * 2, r = Math.sqrt(1 - u * u), s = power * (.82 + random() * .18); add([Math.cos(a) * r * s, u * s, Math.sin(a) * r * s * .5], [x, y, Z], random() < .22 ? colors.white : color, birth, BURST, 1.35); } };
   const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), context = canvas?.getContext('2d', { willReadFrequently: true });
-  if (context) plan.lines.forEach(([birth, text], row) => {
-    canvas.width = 1200; canvas.height = 260;
-    context.font = '800 150px "Be Vietnam Pro", Arial, "Helvetica Neue", sans-serif'; context.textAlign = 'center'; context.textBaseline = 'alphabetic'; context.fillStyle = '#fff';
-    context.fillText(text, 600, 195, 1160);
-    const pixels = context.getImageData(0, 0, 1200, 260).data, scale = .083, base = row ? 37.5 : 56.5, centres = [-27, 0, 27];
-    for (const x of centres) rocket(x, base + 6, birth, row ? colors.rose : colors.gold);
-    for (let y = 3; y < 260; y += 6) for (let x = 3; x < 1200; x += 6) {
-      if (pixels[(y * 1200 + x) * 4 + 3] < 120) continue;
-      const px = (x - 600) * scale, py = base + (195 - y) * scale, near = centres.reduce((a, b) => Math.abs(b - px) < Math.abs(a - px) ? b : a);
-      add([px, py, Z], [near, base + 6, Z], random() < .2 ? colors.white : row ? colors.pink : colors.gold, birth + random() * 160, 0, .92);
-    }
+  plan.messages.forEach((lines, turn) => {
+    // A message holds until just before the next one, then its sparks fall away together.
+    const opens = first + turn * plan.step / 1000, ends = opens + plan.step / 1000 - 1.3;
+    if (context) lines.forEach((text, row) => {
+      canvas.width = 1200; canvas.height = 260;
+      context.font = '800 150px "Be Vietnam Pro", Arial, "Helvetica Neue", sans-serif'; context.textAlign = 'center'; context.textBaseline = 'alphabetic'; context.fillStyle = '#fff';
+      context.fillText(text, 600, 195, 1160);
+      const pixels = context.getImageData(0, 0, 1200, 260).data, scale = .083, base = row ? 37.5 : 56.5, centres = [-27, 0, 27], birth = opens + row * 1.1;
+      for (const x of centres) rocket(x, base + 6, birth, row ? colors.rose : colors.gold, TEXT_TRAIL);
+      for (let y = 3; y < 260; y += 6) for (let x = 3; x < 1200; x += 6) {
+        if (pixels[(y * 1200 + x) * 4 + 3] < 120) continue;
+        const px = (x - 600) * scale, py = base + (195 - y) * scale, near = centres.reduce((a, b) => Math.abs(b - px) < Math.abs(a - px) ? b : a), born = birth + random() * .16;
+        add([px, py, Z], [near, base + 6, Z], random() < .2 ? colors.white : row ? colors.pink : colors.gold, born, TEXT, .92, ends - born);
+      }
+    });
+    const heart = opens + 2.2; rocket(0, 75.5, heart, colors.rose, TEXT_TRAIL);
+    for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI * 2, s = .32 * (1 - (i % 3) * .1), born = heart + random() * .12; add([16 * Math.sin(a) ** 3 * s, 75.5 + (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * s, Z], [0, 75.5, Z], i % 5 ? colors.rose : colors.white, born, TEXT, .9, ends - born); }
   });
-  rocket(0, 75.5, plan.heart, colors.rose);
-  for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI * 2, s = .32 * (1 - (i % 3) * .1); add([16 * Math.sin(a) ** 3 * s, 75.5 + (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * s, Z], [0, 75.5, Z], i % 5 ? colors.rose : colors.white, plan.heart + random() * 120, 0, .9); }
-  const show = [[-38, 62, 1300, 'rose', 15], [36, 70, 1800, 'gold', 16], [-20, 80, 2500, 'pink', 13], [48, 50, 3000, 'rose', 14], [-50, 44, 3500, 'gold', 15], [22, 84, 4100, 'white', 12], [-44, 76, 4700, 'pink', 15], [46, 80, 5200, 'rose', 14], [-56, 56, 5900, 'gold', 14], [56, 62, 6400, 'pink', 15], [-34, 88, 6900, 'rose', 13], [36, 90, 7300, 'gold', 14], [-54, 70, 7700, 'pink', 14], [54, 40, 7800, 'rose', 13]];
-  for (const [x, y, after, color, power] of show) burst(x, y, plan.start + after, colors[color], power);
+  // [x, y, seconds, colour, power], repeating every 12 seconds around the messages.
+  const show = [[-38, 62, 1.3, 'rose', 15], [36, 70, 1.8, 'gold', 16], [-20, 80, 2.5, 'pink', 13], [48, 50, 3, 'rose', 14], [-50, 44, 3.5, 'gold', 15], [22, 84, 4.1, 'white', 12], [-44, 76, 4.7, 'pink', 15], [46, 80, 5.2, 'rose', 14], [-56, 56, 5.9, 'gold', 14], [56, 62, 6.4, 'pink', 15], [-34, 88, 6.9, 'rose', 13], [36, 90, 7.3, 'gold', 14], [-54, 70, 7.7, 'pink', 14], [54, 40, 7.8, 'rose', 13], [-24, 86, 8.6, 'gold', 14], [50, 72, 9.1, 'white', 13], [-52, 52, 9.7, 'rose', 15], [28, 88, 10.2, 'pink', 14], [-46, 82, 10.9, 'gold', 15], [56, 54, 11.3, 'rose', 14], [-58, 40, 11.8, 'pink', 13], [42, 86, 12.4, 'gold', 15]];
+  for (const [x, y, birth, color, power] of show) burst(x, y, birth, colors[color], power);
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(goal, 3)); geometry.setAttribute('origin', new THREE.Float32BufferAttribute(from, 3));
-  // Times are kept relative to the start of the show: phones lose precision on large numbers.
-  for (let i = 0; i < info.length; i += 4) info[i] = (info[i] - plan.start) / 1000;
-  geometry.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3)); geometry.setAttribute('info', new THREE.Float32BufferAttribute(info, 4));
-  const uniforms = { clock: { value: 0 }, focal: { value: 600 } };
+  geometry.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3)); geometry.setAttribute('info', new THREE.Float32BufferAttribute(info, 4)); geometry.setAttribute('life', new THREE.Float32BufferAttribute(lives, 1));
+  const uniforms = { clock: { value: 0 }, focal: { value: 600 }, lap: { value: lap } };
   const material = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec3 origin; attribute vec3 tint; attribute vec4 info; uniform float clock; uniform float focal; varying vec4 glow;
+    vertexShader: `attribute vec3 origin; attribute vec3 tint; attribute vec4 info; attribute float life; uniform float lap; uniform float clock; uniform float focal; varying vec4 glow;
       void main() {
         float age = clock - info.x, light = 0., size = info.z; vec3 p = position;
-        if (info.y < .5) { float k = clamp(age / 1.05, 0., 1.), e = 1. - pow(1. - k, 3.); p = mix(origin, position, e); p.y += sin(k * 3.14159) * 1.6; light = age < 0. ? 0. : mix(1.25, .8 + .2 * sin(clock * 5. + info.w * 40.), k); }
+        if (age > 0.) age = mod(age, info.y > .5 && info.y < 2.5 ? 12. : lap);
+        if (info.y < .5) { float k = clamp(age / 1.05, 0., 1.), e = 1. - pow(1. - k, 3.); p = mix(origin, position, e); p.y += sin(k * 3.14159) * 1.6; light = age < 0. ? 0. : mix(1.25, .8 + .2 * sin(clock * 5. + info.w * 40.), k); float fall = clamp((age - life + .9) / .9, 0., 1.); p.y -= fall * fall * (3. + info.w * 4.); light *= 1. - fall; }
         else if (info.y < 1.5) { float k = clamp(age / 2.1, 0., 1.); p = origin + position * (1. - exp(-age * 2.6)); p.y -= age * age * 1.5; light = age < 0. ? 0. : pow(1. - k, 1.4) * (.75 + .25 * sin(clock * 21. + info.w * 50.)); }
         else { float k = clamp(age, 0., 1.); p = mix(origin, position, 1. - pow(1. - k, 1.8)); light = age < 0. || age > 1. ? 0. : .75 * (1. - k * .4); }
         glow = vec4(tint, light); vec4 view = modelViewMatrix * vec4(p, 1.);
@@ -794,5 +801,5 @@ export function createFireworks(THREE, plan) {
       }`,
     fragmentShader: `varying vec4 glow; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; float core = smoothstep(.55, 0., d); gl_FragColor = vec4(mix(glow.rgb, vec3(1.), core * .45), (core * .9 + pow(1. - d, 2.) * .45) * glow.a); }` });
   const points = new THREE.Points(geometry, material); points.frustumCulled = false; points.renderOrder = 6; points.visible = false;
-  return { points, update(time, focal) { points.visible = time > plan.start; uniforms.clock.value = (time - plan.start) / 1000; uniforms.focal.value = focal; } };
+  return { points, update(time, focal) { points.visible = time > plan.start; const seconds = (time - plan.start) / 1000; uniforms.clock.value = seconds < 2 * lap ? seconds : lap + seconds % lap; uniforms.focal.value = focal; } };
 }

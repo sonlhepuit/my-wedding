@@ -1,11 +1,11 @@
-import * as THREE from './vendor/three/three.bundle.min.js?v=procession-9';
+import * as THREE from './vendor/three/three.bundle.min.js?v=procession-10';
 // The scene brings its own choreography, so a page kept open or cached from an earlier
 // release never pairs an old wedding-journey.js with this file.
-import './wedding-journey.js?v=procession-9';
-import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti,createGown,createBouquet,createFireworks} from './wedding-scene-models.js?v=procession-9';
+import './wedding-journey.js?v=procession-10';
+import {createVehicle,createVenue,createTree,createBuilding,createWalker,createCrowd,createCeremony,createConfetti,createGown,createBouquet,createFireworks} from './wedding-scene-models.js?v=procession-10';
 
 export async function createWeddingScene(host,{onError,onOrbit}={}){
- const response=await fetch(new URL('./wedding-scene.json?v=procession-9',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
+ const response=await fetch(new URL('./wedding-scene.json?v=procession-10',import.meta.url));if(!response.ok)throw Error('Scene unavailable');const data=await response.json();
  const mobile=matchMedia('(pointer:coarse)').matches,reduced=matchMedia('(prefers-reduced-motion:reduce)');
  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1.25:1.5));renderer.shadowMap.enabled=false;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.setClearColor('#f1ece1');host.append(renderer.domElement);
  renderer.domElement.setAttribute('aria-label','Sa bàn 3D đoàn xe đón dâu');renderer.domElement.setAttribute('role','img');
@@ -102,15 +102,17 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  // Draw as often as the screen allows. If the device falls behind, trade sharpness first,
  // then settle at a steady half rate rather than stuttering.
  const fullRatio=renderer.getPixelRatio(),levels=[[fullRatio,11],[Math.min(fullRatio,1),11],[Math.min(fullRatio,.8),11],[Math.min(fullRatio,.8),26]];
- let level=0,lastCall=0,lastDraw=0,frames=0,total=0,calm=0,recoveries=0;
+ let level=0,lastEncore=0,lastCall=0,lastDraw=0,frames=0,total=0,calm=0,recoveries=0;
  function setLevel(value){level=value;calm=0;renderer.setPixelRatio(levels[level][0]);host.dataset.quality=String(level);}
  function pace(now){const gap=now-lastCall;lastCall=now;if(gap>250){frames=total=0;return;}total+=gap;if(++frames<45)return;const average=total/frames;frames=total=0;if(average>24&&level<levels.length-1)setLevel(level+1);else if(average<18.5&&level&&recoveries<2&&++calm>=14){recoveries++;setLevel(level-1);}else if(average>=18.5)calm=0;}
- function render(frame){lastFrame=frame;if(disposed||!shown)return;const elapsed=frame.elapsed||0;const now=performance.now(),step=Math.abs(elapsed-lastElapsed),running=initialized&&step>0&&step<500;if(running){pace(now);if(now-lastDraw<levels[level][1])return;}const delta=Math.min(100,now-lastDraw);lastDraw=now;let lead;
+ function render(frame){lastFrame=frame;if(disposed||!shown)return;const elapsed=frame.elapsed||0,encore=frame.encore||0;const now=performance.now(),step=Math.abs(elapsed-lastElapsed),running=initialized&&(step>0?step<500:encore!==lastEncore);
+  // The fireworks after the end can go on for as long as the guest watches: half rate spares the battery.
+  if(running){if(step>0)pace(now);if(now-lastDraw<(step>0?levels[level][1]:26))return;}lastEncore=encore;const delta=Math.min(100,now-lastDraw);lastDraw=now;let lead;
   const state=procession.frame(elapsed);host.dataset.stage=state.stage;host.dataset.fleetCount=String(state.fleetCount);
   vehicles.forEach((car,i)=>{const p=state.vehicles[i];car.position.set(p.x,.24,p.z);car.rotation.y=p.heading;car.userData.setPassengers?.(p.passengers);for(const wheel of car.userData.wheels||[])wheel.rotation.x=p.moving?elapsed*.004:0;dummy.position.set(p.x,.22,p.z);dummy.rotation.set(-Math.PI/2,0,-p.heading);dummy.scale.set(i===4||i===5||i===8||i===9?1.2:1,i===4||i===5||i===8||i===9?1.3:1,1);dummy.updateMatrix();vehicleShadows.setMatrixAt(i,dummy.matrix);if(i===0)lead={p,car,f:p};});
   couple.forEach((person,i)=>{const p=state.actors[i];person.visible=p.visible;if(!p.visible)return;person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;person.userData.walk(elapsed,p.walking&&!reduced.matches);person.userData.gesture(p.raise,p.bow,p.drink);});
   toastHall(elapsed,!running);ceremony.update(state.ritual,state.actors,hall.active?hall.states:[]);if(!reduced.matches)confetti.update(elapsed);
-  gown.update(state.gown);lightStage(state.spotlight,state.night);bouquet.update(state.bouquet);fireworks.update(elapsed,renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)));controls.maxPolarAngle=Math.PI*(state.camera?.crane&&follow?.56:.46);
+  gown.update(state.gown);lightStage(state.spotlight,state.night);bouquet.update(state.bouquet);fireworks.update(elapsed+encore,renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)));controls.maxPolarAngle=Math.PI*(state.camera?.crane&&follow?.56:.46);
   crowd.update(state.actors.slice(2),reduced.matches?0:elapsed);
   vehicleShadows.instanceMatrix.needsUpdate=true;
   convoyBadge.position.copy(lead.car.position).add(new THREE.Vector3(0,10.5,0));placeLabel(convoyBadge,180,Infinity);labels.forEach(label=>placeLabel(label,120,label.userData.maximum||Infinity));
