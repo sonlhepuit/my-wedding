@@ -79,6 +79,7 @@ function library(THREE) {
     parent.add(result);
     return result;
   }
+  const petal = geometry('petal', () => new THREE.SphereGeometry(1, 7, 5));
   function flowers(parent, centers) {
     const red = [], cream = [], leaves = [], middles = [];
     centers.forEach((center, index) => {
@@ -92,10 +93,10 @@ function library(THREE) {
       leaves.push({ p: [x - radius * .85, y - radius * .5, z - radius * .15], s: [radius * .8, radius * .3, radius * .3], r: [0, 0, -.55] });
       leaves.push({ p: [x + radius * .8, y + radius * .25, z - radius * .15], s: [radius * .8, radius * .3, radius * .3], r: [0, 0, .7] });
     });
-    instances(parent, sphere, palette.wine, red);
-    instances(parent, sphere, palette.white, cream);
-    instances(parent, sphere, palette.gold, middles);
-    instances(parent, sphere, palette.deepGreen, leaves);
+    instances(parent, petal, palette.wine, red);
+    instances(parent, petal, palette.white, cream);
+    instances(parent, petal, palette.gold, middles);
+    instances(parent, petal, palette.deepGreen, leaves);
   }
   function beam(parent, start, end, width, mat) {
     const a = new THREE.Vector3(...start), b = new THREE.Vector3(...end);
@@ -395,14 +396,14 @@ export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
 }
 
 // Every guest shares three instanced meshes, so a full marquee stays cheap to draw.
-export function createCrowd(THREE, looks) {
+export function createCrowd(THREE, looks, { fixed = false } = {}) {
   const count = looks.length, group = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82 });
   const limbGeometry = new THREE.CapsuleGeometry(.5, .6, 2, 8); limbGeometry.scale(1, 1 / 1.6, 1);
   const LIMBS = 7, BALLS = 2;
   const limbs = new THREE.InstancedMesh(limbGeometry, white, count * LIMBS);
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 6), white, count * BALLS);
   const gowns = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, 1, 1, 9), white, count);
-  for (const mesh of [limbs, balls, gowns]) { mesh.frustumCulled = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); }
+  for (const mesh of [limbs, balls, gowns]) { mesh.frustumCulled = fixed; if (!fixed) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); }
   const suits = ['#4d5a66', '#6b7f88', '#5a4f4b', '#7c8b7c', '#38424f', '#8a7a68'], gownsPalette = ['#b0697a', '#c98d6f', '#7f94a8', '#d0a25c', '#9c6f94', '#6f9482'];
   const people = looks.map((look, i) => {
     const variant = look.variant ?? i, woman = look.role === 'mother' || (look.role !== 'father' && variant % 2 === 1);
@@ -438,7 +439,7 @@ export function createCrowd(THREE, looks) {
       balls.setMatrixAt(i * BALLS, hair.matrixWorld); balls.setMatrixAt(i * BALLS + 1, face.matrixWorld);
       gowns.setMatrixAt(i, people[i].woman ? gown.matrixWorld : none);
     });
-    for (const mesh of [limbs, balls, gowns]) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [limbs, balls, gowns]) { mesh.instanceMatrix.needsUpdate = true; if (fixed) mesh.computeBoundingSphere(); }
   }
   return { group, update };
 }
