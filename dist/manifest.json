@@ -1,0 +1,13 @@
+{
+  "name": "Hồng Sơn ♡ Lan Anh",
+  "short_name": "Sơn ♡ Lan Anh",
+  "lang": "vi",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#511419",
+  "theme_color": "#511419",
+  "icons": [
+    {"src": "icon-180-v2.png", "sizes": "180x180", "type": "image/png"},
+    {"src": "icon-512-v2.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}
