@@ -560,11 +560,9 @@ export function createWalker(THREE,{kind='guest',family=0}={}) {
  for(const x of [-.37,.37]){const arm=new THREE.Group();arm.position.set(x*.92,.57,0);mesh(arm,rounded,cloth,[0,-.32,.02],[.16,.72,.19]);mesh(arm,sphere,palette.skin,[0,-.7,.04],[.13,.16,.13]);upper.add(arm);arms.push(arm);}
  if(bride){mesh(person,cone,palette.ivory,[0,.65,0],[.58,1.18,.58]);mesh(upper,sphere,palette.ivory,[0,.7,-.18],[.36,.66,.15]);}
  if(groom){mesh(upper,rounded,palette.white,[0,.44,.18],[.17,.37,.02]);mesh(upper,rounded,palette.wine,[0,.54,.2],[.23,.07,.03]);}
- // The bouquet rests on her hip while both hands are busy with the ceremony.
- const bouquet=bride?mesh(upper,sphere,palette.rose,[.24,.17,.35],[.24,.2,.2]):null;
  person.add(upper);compact(upper);compact(person);
  person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);
- person.userData.gesture=(raise=0,bow=0,drink=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>{arm.rotation.set(-1.35*raise*(i?1-drink*.9:1),0,(i?1:-1)*(.12-Math.min(1,raise)*(.4+(i?-.4:.3)*drink)));arm.scale.y=1-(i?0:drink)*.33;});if(bouquet)bouquet.visible=raise<.05;};
+ person.userData.gesture=(raise=0,bow=0,drink=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>{arm.rotation.set(-1.35*raise*(i?1-drink*.9:1),0,(i?1:-1)*(.12-Math.min(1,raise)*(.4+(i?-.4:.3)*drink)));arm.scale.y=1-(i?0:drink)*.33;});};
  person.userData.gesture();return person;
 }
 
@@ -740,4 +738,61 @@ export function createConfetti(THREE, bursts) {
     }
   }
   return { group, update };
+}
+
+// The wedding bouquet, passed from the groom to the bride.
+export function createBouquet(THREE) {
+  const { mesh, sphere, cone, palette } = library(THREE), group = new THREE.Group();
+  mesh(group, cone, palette.deepGreen, [0, -.2, 0], [.13, .42, .13], [Math.PI, 0, 0]);
+  mesh(group, sphere, palette.rose, [0, .04, 0], [.3, .25, .3]);
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; mesh(group, sphere, i % 2 ? palette.white : palette.rose, [Math.cos(a) * .22, .1 + (i % 2) * .06, Math.sin(a) * .22], [.13, .12, .13]); }
+  return { group, update(at) { group.visible = Boolean(at); if (at) group.position.set(...at); } };
+}
+
+// The closing fireworks: rockets climb behind the marquee, and their sparks settle into the
+// greeting. The whole show is a function of time on the graphics card, so seeking stays exact.
+export function createFireworks(THREE, plan) {
+  const goal = [], from = [], tint = [], info = [], colors = { gold: [1, .78, .38], rose: [1, .42, .55], white: [1, .95, .86], pink: [1, .62, .74] };
+  let seed = 7; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  // info: birth time, kind (0 greeting, 1 burst, 2 rocket trail), size, random phase
+  const add = (target, origin, color, birth, kind, size) => { goal.push(...target); from.push(...origin); tint.push(...color); info.push(birth, kind, size, random()); };
+  const Z = -110, rocket = (x, y, birth, color) => { for (let i = 0; i < 26; i++) add([x, y, Z], [x + (random() - .5) * 6, 4, Z], color, birth - 1000 + i * 14, 2, 1.7 - i * .045); };
+  const burst = (x, y, birth, color, power, count = 90) => { rocket(x, y, birth, color); for (let i = 0; i < count; i++) { const u = random() * 2 - 1, a = random() * Math.PI * 2, r = Math.sqrt(1 - u * u), s = power * (.82 + random() * .18); add([Math.cos(a) * r * s, u * s, Math.sin(a) * r * s * .5], [x, y, Z], random() < .22 ? colors.white : color, birth, 1, 1.35); } };
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas'), context = canvas?.getContext('2d', { willReadFrequently: true });
+  if (context) plan.lines.forEach(([birth, text], row) => {
+    canvas.width = 1200; canvas.height = 260;
+    context.font = '800 150px "Be Vietnam Pro", Arial, "Helvetica Neue", sans-serif'; context.textAlign = 'center'; context.textBaseline = 'alphabetic'; context.fillStyle = '#fff';
+    context.fillText(text, 600, 195, 1160);
+    const pixels = context.getImageData(0, 0, 1200, 260).data, scale = .083, base = row ? 37.5 : 56.5, centres = [-27, 0, 27];
+    for (const x of centres) rocket(x, base + 6, birth, row ? colors.rose : colors.gold);
+    for (let y = 3; y < 260; y += 6) for (let x = 3; x < 1200; x += 6) {
+      if (pixels[(y * 1200 + x) * 4 + 3] < 120) continue;
+      const px = (x - 600) * scale, py = base + (195 - y) * scale, near = centres.reduce((a, b) => Math.abs(b - px) < Math.abs(a - px) ? b : a);
+      add([px, py, Z], [near, base + 6, Z], random() < .2 ? colors.white : row ? colors.pink : colors.gold, birth + random() * 160, 0, .92);
+    }
+  });
+  rocket(0, 75.5, plan.heart, colors.rose);
+  for (let i = 0; i < 150; i++) { const a = i / 150 * Math.PI * 2, s = .32 * (1 - (i % 3) * .1); add([16 * Math.sin(a) ** 3 * s, 75.5 + (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * s, Z], [0, 75.5, Z], i % 5 ? colors.rose : colors.white, plan.heart + random() * 120, 0, .9); }
+  const show = [[-38, 62, 1300, 'rose', 15], [36, 70, 1800, 'gold', 16], [-20, 80, 2500, 'pink', 13], [48, 50, 3000, 'rose', 14], [-50, 44, 3500, 'gold', 15], [22, 84, 4100, 'white', 12], [-44, 76, 4700, 'pink', 15], [46, 80, 5200, 'rose', 14], [-56, 56, 5900, 'gold', 14], [56, 62, 6400, 'pink', 15], [-34, 88, 6900, 'rose', 13], [36, 90, 7300, 'gold', 14], [-54, 70, 7700, 'pink', 14], [54, 40, 7800, 'rose', 13]];
+  for (const [x, y, after, color, power] of show) burst(x, y, plan.start + after, colors[color], power);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(goal, 3)); geometry.setAttribute('origin', new THREE.Float32BufferAttribute(from, 3));
+  // Times are kept relative to the start of the show: phones lose precision on large numbers.
+  for (let i = 0; i < info.length; i += 4) info[i] = (info[i] - plan.start) / 1000;
+  geometry.setAttribute('tint', new THREE.Float32BufferAttribute(tint, 3)); geometry.setAttribute('info', new THREE.Float32BufferAttribute(info, 4));
+  const uniforms = { clock: { value: 0 }, focal: { value: 600 } };
+  const material = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: `attribute vec3 origin; attribute vec3 tint; attribute vec4 info; uniform float clock; uniform float focal; varying vec4 glow;
+      void main() {
+        float age = clock - info.x, light = 0., size = info.z; vec3 p = position;
+        if (info.y < .5) { float k = clamp(age / 1.05, 0., 1.), e = 1. - pow(1. - k, 3.); p = mix(origin, position, e); p.y += sin(k * 3.14159) * 1.6; light = age < 0. ? 0. : mix(1.25, .8 + .2 * sin(clock * 5. + info.w * 40.), k); }
+        else if (info.y < 1.5) { float k = clamp(age / 2.1, 0., 1.); p = origin + position * (1. - exp(-age * 2.6)); p.y -= age * age * 1.5; light = age < 0. ? 0. : pow(1. - k, 1.4) * (.75 + .25 * sin(clock * 21. + info.w * 50.)); }
+        else { float k = clamp(age, 0., 1.); p = mix(origin, position, 1. - pow(1. - k, 1.8)); light = age < 0. || age > 1. ? 0. : .75 * (1. - k * .4); }
+        glow = vec4(tint, light); vec4 view = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * view; gl_PointSize = light > 0. ? max(1.6, size * 1.9 * focal / -view.z) : 0.;
+        if (light <= 0.) gl_Position = vec4(2., 2., 2., 1.);
+      }`,
+    fragmentShader: `varying vec4 glow; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; float core = smoothstep(.55, 0., d); gl_FragColor = vec4(mix(glow.rgb, vec3(1.), core * .45), (core * .9 + pow(1. - d, 2.) * .45) * glow.a); }` });
+  const points = new THREE.Points(geometry, material); points.frustumCulled = false; points.renderOrder = 6; points.visible = false;
+  return { points, update(time, focal) { points.visible = time > plan.start; uniforms.clock.value = (time - plan.start) / 1000; uniforms.focal.value = focal; } };
 }

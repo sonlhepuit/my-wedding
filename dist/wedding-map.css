@@ -46,3 +46,5 @@ a.wm-directions{text-decoration:none}
 .wm-gesture-hint{position:absolute;z-index:505;left:50%;top:38%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 110px);margin:0;padding:9px 14px;border-radius:14px;background:#3a1a22d9;color:#fff3df;font:12px/1.5 Arial,sans-serif;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility .4s}.wm-gesture-hint.is-shown{opacity:1;visibility:visible}
 @media(max-width:440px){.wm-mode-switch{top:9px;left:9px}.wedding-map[data-map-mode="3d"] .wm-journey{top:9px;max-width:calc(100% - 156px)}.wm-canvas,.wm-scene-host{height:430px}.wm-scene-toolbar .wm-camera-controls{margin-bottom:6px}.wm-timeline{margin:-5px 0 -11px}}
 @media(prefers-reduced-motion:reduce){.wm-mode-toggle::before{transition:none}.wm-mode-toggle:disabled span{animation:none}}
+/* The closing fireworks spell the greeting, so the caption steps aside. */
+.wm-journey{transition:opacity .8s}.wm-scene-host[data-stage=finale]:not([hidden])~.wm-journey{opacity:0}

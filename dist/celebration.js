@@ -66,7 +66,8 @@ const boot=()=>{
   frame=0;if(!enabled||document.hidden)return;
   if(time-last<1000/profile.fps-1){frame=requestAnimationFrame(draw);return;}
   const dt=Math.min((time-last)/1000||.016,.045);last=time;ctx.clearRect(0,0,width,height);
-  if(time>next){profile=fireworkProfile(width,{lowPower,elapsed:time-celebrationStart});salvo(time);next=time+profile.interval;}
+  // The 3D film ends on fireworks of its own; hold ours back so its greeting stays readable.
+  if(time>next&&!document.documentElement.hasAttribute('data-wedding-finale')){profile=fireworkProfile(width,{lowPower,elapsed:time-celebrationStart});salvo(time);next=time+profile.interval;}
   while(queue.length&&queue[0].at<=time){const q=queue.shift();rockets.push({...q,y:height+12,startX:width*.5,age:0,trail:[]});}
   for(const r of rockets){
    r.age+=dt;r.y-=height*1.1*dt;r.trail.push(r.x,r.y);if(r.trail.length>22)r.trail.splice(0,2);
