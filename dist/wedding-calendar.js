@@ -5,12 +5,11 @@ const days={
 };
 // Both families hold their party at the same time on the 23rd; the ceremony is at the groom's.
 const parties={
-bride:{title:'Tiệc cưới & Lễ xuất giá',place:'Tư gia nhà gái',events:[{time:'10:00',label:'Đón khách'},{time:'10:30',label:'Khai tiệc'},{time:'14:00',label:'Cô dâu xuất giá'}]},
-both:{place:'Tiệc tại tư gia hai nhà'}
+bride:{title:'Tiệc cưới & Lễ xuất giá',place:'Tư gia nhà gái',events:[{time:'10:00',label:'Đón khách'},{time:'10:30',label:'Khai tiệc'},{time:'14:00',label:'Cô dâu xuất giá'}]}
 };
 const weddingDay=(day,side='groom')=>days[day]?Number(day)===23?{...days[23],...parties[side]}:days[day]:null;
 if(typeof module!=='undefined'&&module.exports){module.exports={weddingDay};return;}
-const side=window.WeddingSide||'both';let sequence=0;
+const side=window.WeddingGuestHome||'groom';let sequence=0;
 function enhance(grid){
  const hearts=[...grid.querySelectorAll('.wedding-date-heart')];if(hearts.length!==2||grid.dataset.weddingCalendarReady)return;
  const ordered=hearts.map(heart=>({heart,day:Number(heart.textContent.trim())}));if(!ordered.every(({day})=>weddingDay(day)))return;

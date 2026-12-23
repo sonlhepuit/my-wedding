@@ -97,13 +97,14 @@ function makeRepository(guests,attempts,wishes,rsvps){
    await wishes.insertOne(doc);return {wish:toWish(doc)};
   },
   async removeWish(id){return (await wishes.deleteOne({_id:id})).deletedCount?{ok:true}:{missing:true};},
+  // An invited guest without a side counts for the groom's, the same as their invitation shows.
   // Replies follow the guest list: a renamed guest or a corrected side shows at once. `waiting` = invited, no reply yet.
   async listRsvps(){
    const [docs,people]=await Promise.all([rsvps.find({}).sort({updatedAt:-1,_id:1}).toArray(),guests.find({}).sort({createdAt:-1,_id:1}).toArray()]);
    const byId=new Map(people.map(g=>[g._id,g])),answered=new Set(docs.map(d=>d.guestId).filter(Boolean));
    return {
-    rsvps:docs.map(d=>{const guest=byId.get(d.guestId);return {id:d._id,name:guest?.name||d.name,side:guest?.side||d.side||'',attending:d.attending,people:d.people,invited:Boolean(d.guestId),updatedAt:new Date(d.updatedAt).toISOString()};}),
-    waiting:people.filter(g=>!answered.has(g._id)).map(g=>({name:g.name,side:g.side||'',sent:g.sent===true}))
+    rsvps:docs.map(d=>{const guest=byId.get(d.guestId);return {id:d._id,name:guest?.name||d.name,side:guest?.side||d.side||(d.guestId?'Nhà trai':''),attending:d.attending,people:d.people,invited:Boolean(d.guestId),updatedAt:new Date(d.updatedAt).toISOString()};}),
+    waiting:people.filter(g=>!answered.has(g._id)).map(g=>({name:g.name,side:g.side||'Nhà trai',sent:g.sent===true}))
    };
   },
   // One reply per guest link (or per browser on the public page): answering again replaces the earlier answer.

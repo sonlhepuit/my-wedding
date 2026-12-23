@@ -48,3 +48,23 @@ a.wm-directions{text-decoration:none}
 @media(prefers-reduced-motion:reduce){.wm-mode-toggle::before{transition:none}.wm-mode-toggle:disabled span{animation:none}}
 /* The closing fireworks spell the greeting, so the caption steps aside. */
 .wm-journey{transition:opacity .8s}.wm-scene-host[data-stage=finale]:not([hidden])~.wm-journey{opacity:0}
+
+/* Phones: a two-row dock (chapters, then play and the time bar) leaves most of the stage to the scene.
+   The overview button beside the scene replaces "Toàn cảnh"; "Theo xe" returns only when it has something to do. */
+@media(max-width:600px){
+.wedding-map{padding-top:26px;padding-bottom:26px}.wm-heading{margin-bottom:16px}.wm-heading .wm-intro{margin-top:-4px}
+.wm-tabs{width:calc(100% - 72px);max-width:290px;margin:8px auto 11px;padding:3px}.wm-tabs button{min-height:36px;padding:7px 10px;font-size:13px}
+.wm-map-wrap{margin:0 5px}.wm-canvas,.wm-scene-host{height:390px}
+.wm-map-actions button{width:36px;height:36px;min-height:36px;padding:8px;font-size:21px}
+.wm-scene-toolbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:9px;row-gap:5px;left:7px;right:7px;bottom:7px;padding:6px 8px!important;border-radius:15px}
+.wm-scene-toolbar .wm-camera-controls{display:contents}.wm-scene-toolbar .wm-chapters{grid-area:1/1/2/-1}.wm-scene-toolbar .wm-chapters button{min-height:30px;padding:5px 2px;font-size:11px}
+.wm-scene-toolbar .wm-play{grid-area:2/1;position:relative;display:grid;place-items:center;width:32px;height:32px;min-height:32px;margin:0;padding:0;border-radius:50%;background:#642738;color:#fff3df;font-size:0}
+.wm-scene-toolbar .wm-play::before{content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;background:currentColor;clip-path:polygon(12% 0,100% 50%,12% 100%)}
+.wm-scene-toolbar .wm-play[aria-pressed=true]::before{clip-path:polygon(4% 0,36% 0,36% 100%,64% 100%,64% 0,96% 0,96% 100%,4% 100%)}
+.wm-scene-toolbar .wm-play::after{content:"";position:absolute;inset:-6px}
+.wm-scene-toolbar .wm-timeline{grid-area:2/2;margin:0;gap:7px}.wm-timeline span{min-width:24px}
+.wm-scene-toolbar [data-camera=overview],.wm-scene-toolbar [data-camera=follow][aria-pressed=true],.wm-scene-toolbar .wm-scene-note{display:none}
+.wm-scene-toolbar [data-camera=follow]{grid-area:2/3;min-height:30px;padding:5px 11px;border:1px solid #64273855;border-radius:15px;color:#642738;white-space:nowrap}
+.wm-footer{padding:12px 10px 10px 82px}.wm-destination-label{margin-bottom:4px}.wm-destination strong{font-size:16px}.wm-subtitle{display:none}.wm-directions{min-height:40px;padding:8px 15px;gap:9px;font-size:13px}.wm-directions span{font-size:17px}
+.wm-corner-floral{width:82px;left:-16px;bottom:-14px}}
+@media(max-width:350px){.wm-scene-toolbar .wm-chapters button{font-size:10px;letter-spacing:-.02em;white-space:nowrap}.wm-footer{padding-left:72px}.wm-destination strong{font-size:14px;white-space:nowrap}.wm-directions{padding:8px 11px;gap:6px}}

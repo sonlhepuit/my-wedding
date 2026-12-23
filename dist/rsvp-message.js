@@ -81,7 +81,7 @@
   if(form.querySelector('.rsvp-details'))return;
   const details=document.createElement('div'),error=document.createElement('p');details.className='rsvp-details';
   details.append(field('rsvp-people','Có bao nhiêu người đến? (tính cả bạn)',[option('','Chọn số người'),...Array.from({length:MAX_PEOPLE},(_,i)=>option(String(i+1),(i+1)+' người'))]));
-  if(!invited?.id)details.append(field('rsvp-side','Bạn dự tiệc nhà nào?',[option('','Chọn nhà trai hoặc nhà gái'),option('Nhà trai','Nhà trai'),option('Nhà gái','Nhà gái')]));
+  if(!invited?.id)details.append(field('rsvp-side','Bạn dự tiệc nhà nào?',[option('Nhà trai','Nhà trai'),option('Nhà gái','Nhà gái')]));
   details.hidden=form.querySelector('input[name="attending"]:checked')?.value!=='yes';
   error.className='rsvp-error';error.setAttribute('role','alert');
   form.querySelector('button[type="submit"]').before(details,error);
@@ -120,7 +120,6 @@
   if(reply.attending){
    const people=form.querySelector('.rsvp-people select'),side=form.querySelector('.rsvp-side select');
    if(!people.value)return fail('Bạn chọn số người đến giúp nhé.',people);
-   if(side&&!side.value)return fail('Bạn chọn dự tiệc nhà trai hay nhà gái nhé.',side);
    reply.people=Number(people.value);reply.side=side?.value||'';
   }
   if(!HAS_SERVER)return showPanel(form,reply,false);
