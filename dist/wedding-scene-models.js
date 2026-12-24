@@ -45,7 +45,7 @@ function library(THREE) {
     return result;
   });
   const palette = {
-    ivory: material('#f9edd9'), white: material('#fff9ef'), wine: material('#681d31'),
+    ivory: material('#f9edd9'), satin: material('#ffffff', { roughness: .5 }), white: material('#fff9ef'), wine: material('#681d31'),
     rose: material('#a33b50'), gold: material('#bf9857', { metalness: .55, roughness: .4 }),
     chrome: material('#e5ddd0', { metalness: .8, roughness: .24 }),
     dark: material('#262631'), tyre: material('#292930', { roughness: .95 }),
@@ -131,38 +131,9 @@ function library(THREE) {
   return result;
 }
 
-function passenger(THREE, bride = false) {
-  const { mesh, sphere, rounded, cone, palette, flowers, compact } = library(THREE);
-  const person = new THREE.Group();
-  person.name = bride ? 'Cô dâu' : 'Chú rể';
-  mesh(person, rounded, bride ? palette.white : palette.dark, [0, .11, 0], [.34, .4, .25]);
-  if (bride) {
-    mesh(person, cone, palette.white, [0, -.1, .05], [.31, .45, .29]);
-    const veil = mesh(person, sphere, palette.ivory, [0, .47, -.1], [.21, .35, .11]);
-    veil.name = 'Voan cưới';
-    flowers(person, [[-.075, .66, .02, .045], [.02, .68, .025, .045], [.09, .65, .02, .04]]);
-    flowers(person, [[0, .09, .24, .08], [-.06, .05, .26, .065], [.06, .04, .25, .065]]);
-  } else {
-    mesh(person, rounded, palette.white, [0, .22, .135], [.1, .2, .02]);
-    mesh(person, rounded, palette.wine, [0, .23, .155], [.14, .045, .035]);
-    mesh(person, sphere, palette.rose, [.12, .22, .15], [.035, .035, .025]);
-  }
-  mesh(person, sphere, palette.hair, [0, .46, -.012], [.185, .205, .17]);
-  mesh(person, sphere, palette.skin, [0, .43, .065], [.147, .16, .14]);
-  // Tiny contrasting features remain visible in the close follow-camera view.
-  mesh(person, sphere, palette.hair, [-.055, .46, .19], [.012, .014, .008]);
-  mesh(person, sphere, palette.hair, [.055, .46, .19], [.012, .014, .008]);
-  for (const x of [-.23, .23]) {
-    const arm = mesh(person, rounded, bride ? palette.white : palette.dark, [x, .08, .075], [.11, .32, .12], [-.7, 0, x > 0 ? -.15 : .15]);
-    mesh(arm, sphere, palette.skin, [0, -.42, .12], [.7, .22, .7]);
-  }
-  compact(person);
-  return person;
-}
-
 export function createVehicle(THREE, { kind = 'wedding', color } = {}) {
   if (kind === 'coach') return createCoach(THREE, color);
-  const { mesh, box, rounded, sphere, cylinder, palette, material, flowers, beam, compact } = library(THREE);
+  const { mesh, geometry, box, rounded, sphere, cylinder, palette, material, flowers, beam, compact } = library(THREE);
   const car = new THREE.Group();
   car.name = kind === 'wedding' ? 'Xe hoa' : kind === 'van' ? 'Xe đưa đón' : 'Xe khách mời';
   const wedding = kind === 'wedding';
@@ -211,10 +182,10 @@ export function createVehicle(THREE, { kind = 'wedding', color } = {}) {
     compact(wheel);
     car.add(wheel); wheels.push(wheel);
   }
-  const groom = passenger(THREE, false), bride = passenger(THREE, true);
   // Vehicles face +Z, so +X is the left-hand seat: the groom sits on the left.
-  groom.position.set(.43, 1.3, -.24);
-  bride.position.set(-.43, 1.3, -.24);
+  // The two seats are empty places; the film moves the figures of the couple into them.
+  const [groom, bride] = [.43, -.43].map(x => { const seat = new THREE.Group(); seat.scale.setScalar(.66); seat.position.set(x, 1.12, -.24); return seat; });
+  if (wedding) mesh(bride, geometry('lap', () => new THREE.SphereGeometry(1, 28, 14)), palette.satin, [0, .02, .36], [.46, .25, .6]); // her skirt, gathered over her lap
   car.add(groom, bride);
   groom.visible = wedding;
   bride.visible = false;
@@ -442,52 +413,89 @@ export function createVenue(THREE, { side = 'groom', title, layout } = {}) {
   return venue;
 }
 
-// Every guest shares three instanced meshes, so a full marquee stays cheap to draw.
+// One surface out of several simple ones: [geometry, position, scale, rotation, colour].
+function merged(THREE, parts) {
+  const position = [], normal = [], colour = [], index = [], tint = new THREE.Color(), at = new THREE.Object3D();
+  for (const [geometry, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0], hue = '#ffffff'] of parts) {
+    at.position.set(...p); at.scale.set(...s); at.rotation.set(...r); at.updateMatrix(); tint.set(hue);
+    const g = geometry.clone().applyMatrix4(at.matrix), n = position.length / 3, count = g.attributes.position.count;
+    position.push(...g.attributes.position.array); normal.push(...g.attributes.normal.array);
+    for (let i = 0; i < count; i++) colour.push(tint.r, tint.g, tint.b);
+    for (const i of g.index ? g.index.array : Array.from({ length: count }, (_, k) => k)) index.push(i + n);
+    g.dispose();
+  }
+  const result = new THREE.BufferGeometry();
+  result.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); result.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)); result.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3));
+  result.setIndex(index); return result;
+}
+// A rounded body from rings [height, half width, half depth]; `front` cuts a strip out of its chest instead.
+function rounded(THREE, rings, around, front) {
+  const position = [], index = [], read = y => { let i = 0; while (i < rings.length - 2 && rings[i + 1][0] < y) i++; const a = rings[i], b = rings[i + 1], k = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0]))); return [1, 2].map(j => a[j] + (b[j] - a[j]) * k); };
+  const heights = [], rows = front ? 7 : 16, from = front ? front.from : rings[0][0], to = front ? front.to : rings.at(-1)[0]; for (let j = 0; j <= rows; j++) heights.push(from + (to - from) * j / rows);
+  const columns = front ? 4 : around, out = (v, k) => Math.sign(v) * Math.abs(v) ** k;
+  heights.forEach((y, j) => { const [w, d] = read(y); for (let i = 0; i <= columns; i++) {
+    if (front) { const x = front.width(j / rows) * (i / columns * 2 - 1), z = d * Math.sqrt(Math.max(0, 1 - Math.abs(x / w) ** 2.3)) + front.lift; position.push(x, y, z); }
+    else { const a = i / columns * Math.PI * 2; position.push(out(Math.sin(a), .87) * w, y, out(Math.cos(a), .87) * d); }
+    if (j < rows && i < columns) { const n = j * (columns + 1) + i; index.push(n, n + 1, n + columns + 1, n + 1, n + columns + 2, n + columns + 1); }
+  } });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+}
+// Parents and guests: simpler figures than the couple, with a friendly face, a suit or a long dress.
+// Everybody shares a few instanced meshes, so a full marquee stays cheap to draw.
 export function createCrowd(THREE, looks, { fixed = false } = {}) {
-  const count = looks.length, group = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82 });
-  const limbGeometry = new THREE.CapsuleGeometry(.5, .6, 2, 8); limbGeometry.scale(1, 1 / 1.6, 1);
-  const LIMBS = 7, BALLS = 2;
-  const limbs = new THREE.InstancedMesh(limbGeometry, white, count * LIMBS);
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 6), white, count * BALLS);
-  const gowns = new THREE.InstancedMesh(new THREE.CylinderGeometry(.5, 1, 1, 9), white, count);
-  for (const mesh of [limbs, balls, gowns]) { mesh.frustumCulled = fixed; if (!fixed) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); }
-  const suits = ['#4d5a66', '#6b7f88', '#5a4f4b', '#7c8b7c', '#38424f', '#8a7a68'], gownsPalette = ['#b0697a', '#c98d6f', '#7f94a8', '#d0a25c', '#9c6f94', '#6f9482'];
+  const count = looks.length, group = new THREE.Group(), white = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .82 }), own = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: .7, vertexColors: true });
+  const round = fixed ? 8 : 14, ball = new THREE.SphereGeometry(1, fixed ? 12 : 22, fixed ? 9 : 16), dot = new THREE.SphereGeometry(1, 8, 6), skin = '#e3b493';
+  const limbGeometry = new THREE.CapsuleGeometry(.5, .6, fixed ? 2 : 4, round); limbGeometry.scale(1, 1 / 1.6, 1);
+  // The chin is narrower than the brow, the nose is part of the head.
+  const skull = ball.clone(), v = skull.attributes.position; for (let i = 0; i < v.count; i++) { const x = v.getX(i), y = v.getY(i), z = v.getZ(i), low = Math.max(0, -y - .1); v.setXYZ(i, x * (1 - .3 * low), y, z * (1 - .1 * low) + (z > 0 ? .02 : 0)); } skull.computeVertexNormals();
+  const eye = x => [[dot, [x * .36, .02, .9], [.135, .085, .07], [0, x * .35, 0], '#fbf7f2'], [dot, [x * .355, .02, .945], [.07, .078, .05], [0, x * .3, 0], '#2a1a16'], [dot, [x * .37, .1, .92], [.16, .022, .05], [0, x * .36, x * -.08], '#33231f'], [dot, [x * .37, .29, .885], [.2, .03, .045], [0, x * .4, x * -.1], '#3a2925'], [dot, [x * .97, -.02, -.05], [.09, .24, .14], [0, 0, x * -.1], '#dca988']];
+  const face = merged(THREE, [[skull, , , , skin], [new THREE.CylinderGeometry(.5, .56, .9, round), [0, -1.12, -.12], , , '#dba988'], ...eye(1), ...eye(-1), [dot, [0, -.16, .98], [.1, .13, .12], , '#e2b08e'], [dot, [0, -.06, .95], [.06, .2, .07], , skin],
+    [dot, [0, -.46, .855], [.24, .045, .06], , '#c4706b'], [dot, [0, -.53, .84], [.17, .05, .05], , '#cf7f78']]);
+  const short = merged(THREE, [[ball, [0, .2, -.17], [1.09, .98, 1.02]], [ball, [.12, .82, .2], [.78, .34, .72], [-.3, 0, -.12]]]), long = merged(THREE, [[ball, [0, .19, -.17], [1.11, 1, 1.04]], [ball, [0, -.35, -.5], [1.02, .95, .62]]]), tied = merged(THREE, [[ball, [0, .19, -.17], [1.1, 1, 1.04]], [ball, [0, .12, -1.3], [.52, .46, .4]]]);
+  const man = [[-.5, .46, .5], [-.3, .45, .49], [-.02, .43, .47], [.2, .5, .52], [.33, .54, .48], [.42, .47, .4], [.48, .3, .3], [.52, .16, .2]], woman = [[-.5, .46, .5], [-.28, .38, .43], [-.08, .35, .4], [.14, .43, .58], [.27, .43, .5], [.38, .4, .38], [.46, .25, .26], [.52, .14, .18]];
+  const suit = rounded(THREE, man, fixed ? 12 : 20), dress = rounded(THREE, woman, fixed ? 12 : 20);
+  const front = merged(THREE, [[rounded(THREE, man, 0, { from: -.02, to: .5, lift: .014, width: k => .01 + .17 * k ** .9 }), , , , '#fbf8f2'], [rounded(THREE, man, 0, { from: -.02, to: .47, lift: .03, width: k => .055 - .02 * k }), , , , '#7a2338']]);
+  const skirt = new THREE.CylinderGeometry(.6, 1, 1, fixed ? 12 : 22, 4), p2 = skirt.attributes.position; for (let i = 0; i < p2.count; i++) { const k = .5 - p2.getY(i), a = Math.atan2(p2.getX(i), p2.getZ(i)), r = 1 + .05 * k * Math.sin(a * 7) + .1 * Math.sin(k * Math.PI); p2.setX(i, p2.getX(i) * r); p2.setZ(i, p2.getZ(i) * r); } skirt.computeVertexNormals();
+  const suits = ['#4d5a66', '#6b7f88', '#5a4f4b', '#7c8b7c', '#38424f', '#8a7a68'], dresses = ['#b0697a', '#c98d6f', '#7f94a8', '#d0a25c', '#9c6f94', '#6f9482'], shades = ['#2b2224', '#231d1f', '#3a2c28', '#2f2628'];
   const people = looks.map((look, i) => {
-    const variant = look.variant ?? i, woman = look.role === 'mother' || (look.role !== 'father' && variant % 2 === 1);
-    const cloth = look.role === 'mother' ? '#8c2f45' : look.role === 'father' ? '#2f3542' : woman ? gownsPalette[(variant >> 1) % 6] : suits[(variant >> 1) % 6];
-    const trousers = woman ? '#f3e8d8' : '#2c2e38';
-    return { woman, colors: [cloth, trousers, trousers, trousers, trousers, cloth, cloth], cloth };
+    const variant = look.variant ?? i, lady = look.role === 'mother' || (look.role !== 'father' && variant % 2 === 1), elder = look.role === 'mother' || look.role === 'father';
+    const cloth = look.role === 'mother' ? '#8c2f45' : look.role === 'father' ? '#2f3542' : lady ? dresses[(variant >> 1) % 6] : suits[(variant >> 1) % 6];
+    return { woman: lady, cloth, legs: lady ? '#f3e8d8' : elder ? '#2a2f3a' : '#2c2e38', hair: elder ? (lady ? '#3b3230' : '#55504f') : shades[variant % 4], cut: lady ? (elder || variant % 4 === 3 ? tied : long) : short };
   });
-  const color = new THREE.Color();
+  const batch = (geometry, material, size) => { const mesh = new THREE.InstancedMesh(geometry, material, size); mesh.frustumCulled = fixed; if (!fixed) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); return mesh; };
+  const LIMBS = 6, ENDS = 4, limbs = batch(limbGeometry, white, count * LIMBS), ends = batch(ball, white, count * ENDS), faces = batch(face, own, count), men = batch(suit, white, count), women = batch(dress, white, count), shirts = batch(front, own, count), skirts = batch(skirt, white, count), cuts = [short, long, tied].map(g => batch(g, white, count));
+  const color = new THREE.Color(), paint = (mesh, i, value) => mesh.setColorAt(i, color.set(value));
   people.forEach((p, i) => {
-    p.colors.forEach((value, k) => limbs.setColorAt(i * LIMBS + k, color.set(value)));
-    balls.setColorAt(i * BALLS, color.set('#2b2224')); balls.setColorAt(i * BALLS + 1, color.set('#dcaa86'));
-    gowns.setColorAt(i, color.set(p.cloth));
+    [p.legs, p.legs, p.legs, p.legs, p.cloth, p.cloth].forEach((value, k) => paint(limbs, i * LIMBS + k, value)); [skin, skin, '#231c1c', '#231c1c'].forEach((value, k) => paint(ends, i * ENDS + k, p.woman && k > 1 ? '#c9a56a' : value));
+    for (const mesh of [men, women, skirts]) paint(mesh, i, p.cloth); for (const mesh of cuts) paint(mesh, i, p.hair);
   });
-  // One reusable skeleton: body, two legs with knees, two arms, head and gown.
+  // One reusable skeleton: body, two legs with knees, two arms, head and dress.
   const root = new THREE.Object3D(), node = (parent, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return o; };
   const part = (parent, x, y, z, sx, sy, sz) => { const o = node(parent, x, y, z); o.scale.set(sx, sy, sz); return o; };
-  const upper = node(root, 0, .95, 0), torso = part(upper, 0, .29, 0, .58, .82, .36);
-  const hips = [-.15, .15].map(x => node(root, x, .92, 0)), thighs = hips.map(h => part(h, 0, -.22, 0, .24, .52, .26));
-  const knees = hips.map(h => node(h, 0, -.44, 0)), shins = knees.map(k => part(k, 0, -.22, 0, .2, .5, .22));
-  const shoulders = [-.36, .36].map(x => node(upper, x, .57, 0)), arms = shoulders.map(s => part(s, 0, -.33, 0, .16, .74, .18));
-  const hair = part(upper, 0, 1.02, -.04, .28, .31, .26), face = part(upper, 0, .97, .06, .23, .26, .23), gown = part(root, 0, .68, 0, .3, .95, .24);
-  const none = new THREE.Matrix4().makeScale(0, 0, 0), size = 1.35;
+  const upper = node(root, 0, .95, 0), torso = part(upper, 0, .27, 0, .6, .82, .34);
+  const hips = [-.12, .12].map(x => node(root, x, .92, 0)), thighs = hips.map(h => part(h, 0, -.22, 0, .21, .54, .24));
+  const knees = hips.map(h => node(h, 0, -.44, 0)), shins = knees.map(k => part(k, 0, -.2, 0, .165, .5, .19)), shoes = knees.map(k => part(k, 0, -.44, .06, .075, .055, .15));
+  const shoulders = [-.3, .3].map(x => node(upper, x, .55, 0)), arms = shoulders.map(s => part(s, 0, -.28, 0, .15, .66, .17)), hands = shoulders.map(s => part(s, 0, -.65, .015, .05, .1, .06));
+  const head = part(upper, 0, .9, .02, .145, .185, .165), skirtPart = part(root, 0, .68, 0, .28, .98, .22);
+  const none = new THREE.Matrix4().makeScale(0, 0, 0), size = 1.47, near = new THREE.Vector3(), far = new THREE.Vector3(), all = [limbs, ends, faces, men, women, shirts, skirts, ...cuts];
   function update(states, time = 0, settled = true) {
     states.forEach((p, i) => {
-      if (!p.visible) { for (let k = 0; k < LIMBS; k++) limbs.setMatrixAt(i * LIMBS + k, none); for (let k = 0; k < BALLS; k++) balls.setMatrixAt(i * BALLS + k, none); gowns.setMatrixAt(i, none); return; }
-      const sit = p.sit || 0, swing = p.walking ? Math.sin(time * .009 + i * 1.7) * .5 : 0, scale = size * (people[i].woman ? .95 : 1);
-      root.position.set(p.x, p.y - sit * .47, p.z); root.rotation.y = p.heading; root.scale.setScalar(scale);
+      const who = people[i];
+      if (!p.visible) { for (let k = 0; k < LIMBS; k++) limbs.setMatrixAt(i * LIMBS + k, none); for (let k = 0; k < ENDS; k++) ends.setMatrixAt(i * ENDS + k, none); for (const mesh of [faces, men, women, shirts, skirts, ...cuts]) mesh.setMatrixAt(i, none); return; }
+      const sit = p.sit || 0, swing = p.walking ? Math.sin(time * .009 + i * 1.7) * .5 : 0, scale = size * (who.woman ? .95 : 1);
+      root.position.set(p.x, p.y - sit * .51, p.z); root.rotation.y = p.heading; root.scale.setScalar(scale);
       hips.forEach((h, k) => { h.rotation.x = -sit * 1.5 + (k ? swing : -swing); knees[k].rotation.x = sit * 1.5 + (p.walking ? Math.max(0, k ? -swing : swing) * .8 : 0); });
-      const raise = p.raise || 0; upper.rotation.x = p.bow || 0;
-      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8 - raise * 1.35 * (k ? 1 - (p.drink || 0) * .9 : 1); s.rotation.z = (k ? 1 : -1) * (.1 - Math.min(1, raise) * (.38 + (k ? -.38 : .3) * (p.drink || 0))); s.scale.y = 1 - (k ? 0 : p.drink || 0) * .33; });
-      gown.scale.set(.3, .95 * (1 - sit * .55), .24); gown.position.y = .68 + sit * .32;
+      const raise = p.raise || 0; upper.rotation.x = p.bow || 0; head.rotation.x = (p.bow || 0) * .25 - (p.drink || 0) * .15;
+      shoulders.forEach((s, k) => { s.rotation.x = -sit * .75 + (k ? -swing : swing) * .8 - raise * 1.35 * (k ? 1 - (p.drink || 0) * .9 : 1); s.rotation.z = (k ? 1 : -1) * (.12 - Math.min(1, raise) * (.42 + (k ? -.42 : .3) * (p.drink || 0))); s.scale.y = 1 - (k ? 0 : p.drink || 0) * .33; });
+      torso.scale.set(who.woman ? .54 : .6, .82, who.woman ? .32 : .34); skirtPart.scale.set(.28, .98 * (1 - sit * .55), .22); skirtPart.position.y = .66 + sit * .32;
       root.updateMatrixWorld(true);
-      [torso, ...thighs, ...shins, ...arms].forEach((o, k) => limbs.setMatrixAt(i * LIMBS + k, o.matrixWorld));
-      balls.setMatrixAt(i * BALLS, hair.matrixWorld); balls.setMatrixAt(i * BALLS + 1, face.matrixWorld);
-      gowns.setMatrixAt(i, people[i].woman ? gown.matrixWorld : none);
+      [...thighs, ...shins, ...arms].forEach((o, k) => limbs.setMatrixAt(i * LIMBS + k, o.matrixWorld)); [...hands, ...shoes].forEach((o, k) => ends.setMatrixAt(i * ENDS + k, o.matrixWorld));
+      faces.setMatrixAt(i, head.matrixWorld); [short, long, tied].forEach((cut, k) => cuts[k].setMatrixAt(i, who.cut === cut ? head.matrixWorld : none));
+      men.setMatrixAt(i, who.woman ? none : torso.matrixWorld); shirts.setMatrixAt(i, who.woman ? none : torso.matrixWorld); women.setMatrixAt(i, who.woman ? torso.matrixWorld : none); skirts.setMatrixAt(i, who.woman ? skirtPart.matrixWorld : none);
+      // Where a glass is held: between both hands, or in the one at the lips.
+      if (p.hold === 'glass') { near.setFromMatrixPosition(hands[0].matrixWorld); far.setFromMatrixPosition(hands[1].matrixWorld); p.grip = near.lerp(far, .5 * (1 - (p.drink || 0))).toArray(); }
     });
-    for (const mesh of [limbs, balls, gowns]) { mesh.instanceMatrix.needsUpdate = true; if (fixed && settled) mesh.computeBoundingSphere(); }
+    for (const mesh of all) { mesh.instanceMatrix.needsUpdate = true; if (fixed && settled) mesh.computeBoundingSphere(); }
   }
   return { group, update };
 }
@@ -549,84 +557,6 @@ function createCoach(THREE,color='#c6b69b') {
  compact(bus);bus.userData.wheels=wheels;return bus;
 }
 
-export function createWalker(THREE,{kind='guest',family=0}={}) {
- const {mesh,rounded,sphere,cone,palette,material,compact}=library(THREE),person=new THREE.Group(),upper=new THREE.Group();upper.position.y=.95;person.rotation.order='YXZ';
- const bride=kind==='bride',groom=kind==='groom',cloth=bride?palette.ivory:groom?palette.dark:material(family?'#ac7887':'#697e86');
- mesh(upper,rounded,cloth,[0,.29,0],[.57,.76,.34]);
- mesh(upper,sphere,palette.hair,[0,1.02,-.035],[.29,.32,.26]);
- mesh(upper,sphere,palette.skin,[0,.98,.065],[.24,.27,.24]);
- const legs=[],arms=[];
- for(const x of [-.15,.15]){const leg=new THREE.Group();leg.position.set(x,.94,0);mesh(leg,rounded,groom?palette.dark:cloth,[0,-.43,0],[.22,.86,.24]);mesh(leg,rounded,bride?palette.ivory:palette.dark,[0,-.85,.07],[.24,.13,.4]);person.add(leg);legs.push(leg);}
- for(const x of [-.37,.37]){const arm=new THREE.Group();arm.position.set(x*.92,.57,0);mesh(arm,rounded,cloth,[0,-.32,.02],[.16,.72,.19]);mesh(arm,sphere,palette.skin,[0,-.7,.04],[.13,.16,.13]);upper.add(arm);arms.push(arm);}
- if(bride){mesh(person,cone,palette.ivory,[0,.65,0],[.58,1.18,.58]);mesh(upper,sphere,palette.ivory,[0,.7,-.18],[.36,.66,.15]);}
- if(groom){mesh(upper,rounded,palette.white,[0,.44,.18],[.17,.37,.02]);mesh(upper,rounded,palette.wine,[0,.54,.2],[.23,.07,.03]);}
- person.add(upper);compact(upper);compact(person);
- person.userData.walk=(time,moving)=>legs.forEach((leg,i)=>leg.rotation.x=moving?Math.sin(time*.007+i*Math.PI)*.4:0);
- person.userData.gesture=(raise=0,bow=0,drink=0)=>{upper.rotation.x=bow;arms.forEach((arm,i)=>{arm.rotation.set(-1.35*raise*(i?1-drink*.9:1),0,(i?1:-1)*(.12-Math.min(1,raise)*(.4+(i?-.4:.3)*drink)));arm.scale.y=1-(i?0:drink)*.33;});};
- person.userData.gesture();return person;
-}
-
-// The bride's train and long veil, draped along the spine the choreography provides.
-// Sizes are in scene units; the walker underneath keeps its plain short dress.
-export function createGown(THREE) {
-  const { material, palette, sphere } = library(THREE), group = new THREE.Group(), ACROSS = 12;
-  const sheet = (rows, mat) => {
-    const geometry = new THREE.BufferGeometry(), index = [], width = ACROSS + 1;
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(rows * width * 3), 3));
-    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < ACROSS; c++) { const n = r * width + c; index.push(n, n + width, n + 1, n + 1, n + width, n + width + 1); }
-    geometry.setIndex(index);
-    const item = new THREE.Mesh(geometry, mat); item.frustumCulled = false; group.add(item);
-    return { item, rows, position: geometry.attributes.position };
-  };
-  const FLOOR_ROWS = 13;
-  // [distance behind her, height, half width] from the waist or the crown down to the floor.
-  const skirt = [[.3, 1.72, .24], [.52, 1.15, .5], [.78, .5, .8]], fall = [[.3, 3.05, .26], [.52, 2.45, .46], [.66, 1.75, .62], [.86, 1, .78], [1.2, .42, .9]];
-  const train = sheet(skirt.length + FLOOR_ROWS, material('#fdf4e6', { side: THREE.DoubleSide, roughness: .62 }));
-  const veil = sheet(fall.length + FLOOR_ROWS, material('#ffffff', { side: THREE.DoubleSide, transparent: true, opacity: .4, depthWrite: false, roughness: .5 }));
-  veil.item.renderOrder = 3;
-  // Lace scallops along the hem of the train.
-  const EDGE = FLOOR_ROWS * 2 + ACROSS * 2 - 1, lace = new THREE.InstancedMesh(sphere, palette.white, EDGE), bead = new THREE.Object3D(); lace.frustumCulled = false; group.add(lace);
-  function at(gown, distance) {
-    const step = gown.length / (gown.spine.length - 1), n = Math.max(0, Math.min(gown.spine.length - 1.001, distance / step)), i = Math.floor(n), k = n - i, a = gown.spine[i], b = gown.spine[i + 1];
-    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k, angle: a.angle + (b.angle - a.angle) * k };
-  }
-  const point = [0, 0, 0];
-  function edge(gown, distance, side, half, height, onFloor, fold, lean) {
-    const p = at(gown, distance), cos = Math.cos(p.angle), sin = Math.sin(p.angle);
-    point[0] = p.x + cos * side * half + sin * lean; point[2] = p.z - sin * side * half + cos * lean;
-    point[1] = (onFloor ? p.y : gown.y) + height + fold;
-    return point;
-  }
-  function drape(sheet, gown, profile, reach, narrow, wide, lift, folds) {
-    const start = profile.at(-1)[0] + .22, width = ACROSS + 1;
-    for (let r = 0; r < sheet.rows; r++) {
-      const hanging = r < profile.length, k = hanging ? 0 : (r - profile.length) / (FLOOR_ROWS - 1);
-      for (let c = 0; c < width; c++) {
-        const side = c / ACROSS * 2 - 1, ripple = Math.sin(c * 2.1 + r * .22) * folds;
-        let distance, half, height, lean = 0;
-        if (hanging) { [distance, height, half] = profile[r]; distance -= side * side * half * .42; lean = Math.sin(gown.bow) * height * .55; }
-        else { distance = start + (reach - start) * k * (1 - side * side * .2 * k); half = narrow + (wide - narrow) * Math.sin(k * Math.PI / 2); height = lift; }
-        const p = edge(gown, Math.max(0, distance), side, half, height, !hanging, (hanging ? .35 : 1 - .5 * k) * (ripple + folds), lean);
-        sheet.position.setXYZ(r * width + c, p[0], p[1], p[2]);
-      }
-    }
-    sheet.position.needsUpdate = true; sheet.item.geometry.computeVertexNormals();
-  }
-  function update(gown) {
-    group.visible = Boolean(gown && gown.train > .04);
-    if (!group.visible) return;
-    const share = gown.train, spread = .55 + .45 * share;
-    drape(train, gown, skirt, 1.05 + (gown.length - .3 - 1.05) * share, .86, 1.62 * spread, .05, .05);
-    drape(veil, gown, fall, 1.5 + (gown.length - 1.5) * share, .8, 1.2 * spread, .2, .035);
-    const width = ACROSS + 1, first = skirt.length, last = train.rows - 1, p = train.position; let n = 0;
-    const put = (x, y, z, size) => { bead.position.set(x, y + .02, z); bead.scale.set(size, size * .5, size); bead.updateMatrix(); lace.setMatrixAt(n++, bead.matrix); };
-    for (let r = first; r <= last; r++) for (const c of [0, ACROSS]) put(p.getX(r * width + c), p.getY(r * width + c), p.getZ(r * width + c), .1);
-    for (let c = 1; c < ACROSS * 2; c++) { const a = last * width + (c >> 1), b = a + (c & 1); put((p.getX(a) + p.getX(b)) / 2, (p.getY(a) + p.getY(b)) / 2, (p.getZ(a) + p.getZ(b)) / 2, .1); }
-    lace.count = n; lace.instanceMatrix.needsUpdate = true;
-  }
-  return { group, update };
-}
-
 // Champagne tower and piggy bank on the groom's stage, with everything that moves during
 // the ceremony: wine filling the glasses, the bottle, the toast glasses and the savings.
 export function createCeremony(THREE, layout) {
@@ -677,9 +607,10 @@ export function createCeremony(THREE, layout) {
   const HANDS = 150, toast = [batch(cylinder, palette.chrome, HANDS, true), batch(bowl, glass, HANDS, true), batch(fill, wine, HANDS, true)], toastGroup = new THREE.Group(); toast[1].renderOrder = 3; toastGroup.add(...toast);
   const sip = new THREE.Object3D(); sip.rotation.order = 'YXZ';
   const hand = new THREE.Vector3(), slot = [layout.piggy[0], floor + plinth + 1.6, layout.piggy[1]];
-  const reach = p => { group.updateWorldMatrix(true, false); hand.set(p.x + Math.sin(p.heading) * 1.12, p.y + 2.1, p.z + Math.cos(p.heading) * 1.12); return group.worldToLocal(hand); };
-  let filled = -1;
-  function update(ritual, actors, hall = []) {
+  const reach = p => { group.updateWorldMatrix(true, false); return group.worldToLocal(gripOf(p, hand)); };
+  let filled = -1, gripOf = (p, out) => out.set(p.x, p.y + 2, p.z);
+  function update(ritual, actors, hall = [], grip) {
+    if (grip) gripOf = grip;
     const pouring = ritual.pour > 0 && ritual.pour < 1; bottle.visible = pouring; stream.visible = pouring;
     if (ritual.pour !== filled) { filled = ritual.pour; glasses.forEach((g, i) => { const k = Math.max(0, Math.min(1, ritual.pour * 4 - (3 - g.tier))); if (k) place(drinks, i, g.x, g.y + .19 + .09 * k, g.z, .17, .18 * k, .17); else drinks.setMatrixAt(i, none); }); drinks.instanceMatrix.needsUpdate = true; }
     let bump = 0; const moving = ritual.gifts.some(g => g.progress > 0 && g.progress < 1); notes.visible = coins.visible = moving;
@@ -692,12 +623,13 @@ export function createCeremony(THREE, layout) {
     pig.scale.set(1 + bump * .05, 1 - bump * .06, 1 + bump * .05);
     let held = 0;
     for (const list of [actors, hall]) for (const p of list) {
-      if (!p.visible || p.hold !== 'glass' || !(p.raise > .25) || held >= HANDS) continue;
-      const angle = 1.35 * p.raise, drink = p.drink || 0, arm = .74 * (1 - drink * .33), tilt = drink * 1.05, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
-      const ahead = (arm * Math.sin(angle) + .06) * 1.4 + Math.sin(p.bow || 0) * .9, y = p.y - (p.sit || 0) * .63 + (1.52 - arm * Math.cos(angle)) * 1.4 - (p.bow || 0) * .55;
+      if (!p.visible || p.hold !== 'glass' || !(p.raise > .25) || !(p.grip || p.role === 'groom' || p.role === 'bride') || held >= HANDS) continue;
+      const drink = p.drink || 0, tilt = drink * 1.05, sin = Math.sin(p.heading), cos = Math.cos(p.heading);
       sip.rotation.set(-tilt, p.heading, 0);
-      const put = (m, up, sx, sy) => { const back = Math.sin(tilt) * up; sip.position.set(p.x + sin * (ahead - back), y + Math.cos(tilt) * up, p.z + cos * (ahead - back)); sip.scale.set(sx, sy, sx); sip.updateMatrix(); m.setMatrixAt(held, sip.matrix); };
-      put(toast[0], .08, .03, .2); put(toast[1], .3, .15, .26); put(toast[2], .27, .12, .15 * (1 - drink * .7)); held++;
+      // The couple hold theirs where their fingers really are; everyone else where the arm ends.
+      const own = p.id === 'groom' || p.id === 'bride', size = own ? .62 : .82; if (own) gripOf(p, hand); else hand.set(...p.grip);
+      const put = (m, up, sx, sy) => { const rise = (up - .13) * size, back = Math.sin(tilt) * rise; sip.position.set(hand.x - sin * back, hand.y + Math.cos(tilt) * rise, hand.z - cos * back); sip.scale.set(sx * size, sy * size, sx * size); sip.updateMatrix(); m.setMatrixAt(held, sip.matrix); };
+      put(toast[0], .08, .026, .24); put(toast[1], .3, .14, .26); put(toast[2], .27, .112, .15 * (1 - drink * .7)); held++;
     }
     for (const m of toast) { m.count = held; m.visible = held > 0; if (held) m.instanceMatrix.needsUpdate = true; }
   }
@@ -718,14 +650,15 @@ export function createConfetti(THREE, bursts) {
     const seed = b * 1000 + i * 7, turn = random(seed) * Math.PI * 2, spread = Math.sqrt(random(seed + 1)) * 9 * burst.power;
     return { dx: Math.cos(turn) * spread, dz: Math.sin(turn) * spread, lift: (13 + random(seed + 2) * 11) * burst.power, fall: 3.6 + random(seed + 3) * 1.8, size: (.36 + random(seed + 4) * .3) * (.55 + burst.power * .6), spin: 2 + random(seed + 5) * 4, phase: seed % 6.283, cos: Math.cos(seed), sin: Math.sin(seed) };
   }) }));
-  function update(time) {
+  // Pieces shrink away right in front of the lens, where one petal would hide the whole picture.
+  function update(time, eye) {
     for (const [kind, { mesh }] of Object.entries(kinds)) {
       const matrices = mesh.instanceMatrix.array; let count = 0;
       for (const shot of shots) {
         const age = (time - shot.time) / 1000; if (shot.kind !== kind || age <= 0 || age * 1000 >= LIFE || count + PIECES > PIECES * SLOTS) continue;
         const gone = (1 - Math.exp(-1.5 * age)) / 1.5, sway = Math.min(1, age * .6) * .55, grow = Math.min(1, age * 6) * Math.min(1, (LIFE / 1000 - age) / .9);
         for (const p of shot.pieces) {
-          const y = shot.y + p.lift * gone - p.fall * (age - gone), landed = y <= .62, angle = landed ? 0 : p.phase + age * p.spin, s = p.size * grow, c = Math.cos(angle), n = Math.sin(angle), o = count++ * 16;
+          const y = shot.y + p.lift * gone - p.fall * (age - gone), landed = y <= .62, angle = landed ? 0 : p.phase + age * p.spin, close = eye ? Math.max(0, Math.min(1, (Math.hypot(shot.x + p.dx * gone - eye.x, y - eye.y, shot.z + p.dz * gone - eye.z) - 3) / 3)) : 1, s = p.size * grow * close, c = Math.cos(angle), n = Math.sin(angle), o = count++ * 16;
           // Turn about the vertical by a fixed amount, then tumble; landed pieces lie flat.
           const flat = kind === 'paper' && landed, uy = flat ? 0 : c, uz = flat ? -1 : n;
           matrices[o] = p.cos * s; matrices[o + 1] = 0; matrices[o + 2] = -p.sin * s; matrices[o + 3] = 0;
@@ -738,15 +671,6 @@ export function createConfetti(THREE, bursts) {
     }
   }
   return { group, update };
-}
-
-// The wedding bouquet, passed from the groom to the bride.
-export function createBouquet(THREE) {
-  const { mesh, sphere, cone, palette } = library(THREE), group = new THREE.Group();
-  mesh(group, cone, palette.deepGreen, [0, -.2, 0], [.13, .42, .13], [Math.PI, 0, 0]);
-  mesh(group, sphere, palette.rose, [0, .04, 0], [.3, .25, .3]);
-  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; mesh(group, sphere, i % 2 ? palette.white : palette.rose, [Math.cos(a) * .22, .1 + (i % 2) * .06, Math.sin(a) * .22], [.13, .12, .13]); }
-  return { group, update(at) { group.visible = Boolean(at); if (at) group.position.set(...at); } };
 }
 
 // The closing fireworks: rockets climb behind the marquee, and their sparks settle into one
