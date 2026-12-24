@@ -5,6 +5,4 @@
 .music-toggle:focus-visible{outline:2px solid #86565a;outline-offset:4px}
 @keyframes music-note-sway{0%,100%{transform:translateX(-1px) rotate(-5deg)}50%{transform:translateX(-1px) rotate(5deg)}}
 @media(prefers-reduced-motion:reduce){.music-toggle.is-playing svg{animation:none}}
-button[aria-label="Tạm dừng nhạc"],button[aria-label="Phát nhạc"]{display:none!important}
 .music-toggle.is-playing::before{border-top-color:#fff9e5;border-right-color:#ffffff22;animation:music-ring-spin 5s linear infinite}.music-toggle.is-playing svg{animation:music-note-sway 2.6s ease-in-out infinite}@keyframes music-ring-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.music-toggle.is-playing::before,.music-toggle.is-playing svg{animation:none}}
-a[href="https://chungdoi.com"],a[href="https://chungdoi.com/"]{display:none!important}

@@ -1,6 +1,5 @@
 (()=>{
- // RSVP: the template form posted to the original site's API (blocked by CSP).
- // Instead, save the answer for the couple's manager page. If saving fails (or on the static copy,
+ // RSVP: save the answer for the couple's manager page. If saving fails (or on the static copy,
  // which has no server), the guest can still send the same answer by SMS or Zalo.
  const PHONE='0398473263';
  const ZALO_URL='https://zalo.me/'+PHONE;

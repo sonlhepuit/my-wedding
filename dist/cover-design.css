@@ -1,4 +1,7 @@
 @font-face{font-family:WeddingCormorant;src:url('/fonts/CormorantGaramond-Variable.ttf') format('truetype');font-display:swap;font-weight:300 700}
+/* index.html holds the plain cover; keep its card out of sight until local-runtime.js has dressed it (8 s at most). */
+[data-part="envelope"]:not(:has(.cover-content)) .my-auto{visibility:hidden;animation:cover-plain 0s 8s forwards}
+@keyframes cover-plain{to{visibility:visible}}
 body:has(.cover-stage){background:radial-gradient(ellipse at 30% 20%,#732730,#4b111b 65%,#310b13)!important}
 .cover-stage{background:transparent!important;z-index:90!important;padding:80px 0;overscroll-behavior:contain}
 .cover-frame{width:min(520px,calc(100vw - 130px))!important}
@@ -116,10 +119,7 @@ body:has(.cover-stage){background:radial-gradient(ellipse at 50% 30%,#772a38,#49
  @keyframes welcome-soft-open{to{opacity:0}}
 }
 
-/* Site chrome from the original template app; it appears when hosted under a sub-path such as /my-wedding/. */
-.navbar,nav:has(a[data-bot-screenshot-id^="bottom-nav"]){display:none!important}
-
-/* Album carousel arrows and dots in the invitation palette (template default was a near-black base-200). */
+/* Album carousel arrows and dots in the invitation palette . */
 button[aria-label="Previous photo"],button[aria-label="Next photo"]{width:44px!important;height:44px!important;border:1px solid #c6a467b3!important;background:#fff8efe6!important;color:#511419!important;box-shadow:0 4px 14px #5114192e;transform:none!important;transition:background-color .2s,color .2s,border-color .2s,box-shadow .2s!important}
 button[aria-label="Previous photo"]{left:6px!important}
 button[aria-label="Next photo"]{right:6px!important}

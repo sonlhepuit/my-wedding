@@ -10,7 +10,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  h2{font-size:20px!important;line-height:1.4!important;text-wrap:balance}
  h2>span{font-size:inherit!important}
  .grid.grid-cols-7{min-width:0;max-width:100%}
- [data-showcase-keep].rounded-lg{width:100%!important;max-width:330px!important;min-width:0}
+ [data-keep-width].rounded-lg{width:100%!important;max-width:330px!important;min-width:0}
  .grid.grid-cols-7>div{min-width:0}
  .grid.grid-cols-7 span{font-size:13px!important}
  button[aria-label="Previous photo"],button[aria-label="Next photo"]{display:flex!important;width:44px;height:44px;min-height:44px}

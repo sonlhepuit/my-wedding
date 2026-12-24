@@ -10,7 +10,7 @@ const FIRST_DAY={groom:[['13:20','Nhà trai xuất phát','depart'],BETROTHAL],b
 const side=window.WeddingGuestHome==='bride'?'bride':'groom';
 const make=(tag,name,text)=>{const e=document.createElement(tag);if(name)e.className=name;if(text)e.textContent=text;return e;};
 function venue(){
- const party=document.querySelector('[data-landing-screenshot-id="invite-reception"]');if(!party||party.querySelector('.wd-venue'))return;
+ const party=document.querySelector('[data-part="reception"]');if(!party||party.querySelector('.wd-venue'))return;
  const countdown=[...party.children].find(e=>/đếm\s*ngược/i.test(e.textContent));if(!countdown)return;
  const box=make('div','wd-venue'),place=SIDES[side];
  box.append(make('p','wd-place-label','Tại '+place.label),make('p','wd-place-address',place.address.split(', ').map(part=>part.replaceAll(' ','\u00a0')).join(', ')));

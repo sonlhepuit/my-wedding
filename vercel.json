@@ -5,9 +5,16 @@
   "outputDirectory": "_site",
   "functions": {"api/invite.js": {"includeFiles": "_site/index.html", "maxDuration": 30}, "api/admin.js": {"maxDuration": 30}, "api/wish.js": {"maxDuration": 30}, "api/rsvp.js": {"maxDuration": 30}},
   "headers": [
+    {"source": "/(.*)", "headers": [
+      {"key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; connect-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"},
+      {"key": "X-Content-Type-Options", "value": "nosniff"},
+      {"key": "X-Frame-Options", "value": "DENY"},
+      {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"},
+      {"key": "Permissions-Policy", "value": "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)"}
+    ]},
     {"source": "/", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
     {"source": "/index.html", "headers": [{"key": "Cache-Control", "value": "no-store"}]},
-    {"source": "/opened.html", "headers": [{"key": "Cache-Control", "value": "no-store"}]}
+    {"source": "/(gift-qr|assets)/(.*)", "headers": [{"key": "X-Robots-Tag", "value": "noindex"}]}
   ],
   "redirects": [{"source": "/", "has": [{"type": "query", "key": "guest", "value": "(?<guest>[\\w-]{1,80})"}], "destination": "/invite/:guest/", "permanent": false}],
   "rewrites": [{"source": "/invite/:id/", "destination": "/api/invite?id=:id"}, {"source": "/invite/:id", "destination": "/api/invite?id=:id"}]

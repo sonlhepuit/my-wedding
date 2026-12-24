@@ -1,10 +1,10 @@
 /* Party venues and the two-day schedule headings (wedding-details.js). */
-.wd-venue{width:100%;margin-top:4px;padding:0 12px;color:#ece4d8;font-family:"Times New Roman",ChungDoiIndic,serif}
+.wd-venue{width:100%;margin-top:4px;padding:0 12px;color:#ece4d8;font-family:"Times New Roman",serif}
 .wd-place-label{margin:0;font-size:15px;line-height:1.4;text-transform:uppercase;letter-spacing:.04em}
 .wd-place-address{margin:5px 0 0;font-size:14px;line-height:1.5;color:#ece4d8d9;text-wrap:balance}
 [data-timeline] ol>.wd-day{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;color:#ece4d8;font-size:15px;letter-spacing:.06em;white-space:nowrap}
 [data-timeline] ol>.wd-day::before,[data-timeline] ol>.wd-day::after{content:"";width:34px;height:1px;background:#ece4d873}
 [data-timeline] ol>li[data-tl-icon="betrothal"]>span:first-child::before{background-image:url("/images/themes/minimalism-dark-red/peony-bouquet.png")}
-[data-wd-serif]{font-family:"Times New Roman",ChungDoiIndic,serif}
+[data-wd-serif]{font-family:"Times New Roman",serif}
 @media(min-width:768px){.wd-place-label{font-size:17px}.wd-place-address{font-size:16px}[data-timeline] ol>.wd-day{font-size:17px}}
-@media(max-width:350px){[data-landing-screenshot-id="invite-reception"] .tracking-\[0\.12em\]{letter-spacing:.05em}}
+@media(max-width:350px){[data-part="reception"] .tracking-\[0\.12em\]{letter-spacing:.05em}}

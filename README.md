@@ -1,18 +1,24 @@
-# Minimalism Đỏ Đậm — local clone
+# Thiệp cưới Hồng Sơn & Lan Anh
 
-Run from this directory:
+Online invitation with a guest list, attendance confirmations and wishes. Local look at the pages in `dist/` (without the server parts):
 
 ```sh
 ./start.sh
 ```
 
-Open http://localhost:4173/ . The entry screen and opened invitation retain the original compiled CSS, SVG, animations and responsive behavior. Images and music used by this invitation have local copies. The original compiled application is preserved; this is a mirrored demo, not an editable React source project.
+Open http://localhost:4173/ for the cover, or http://localhost:4173/?open=1 for the opened invitation.
 
-The calendar and directions links require Internet. The map uses a public embed because the original API key is domain restricted. Original backend requests and trackers are blocked by CSP. Demo bank details and wedding content are unchanged. AI, production RSVP collection and server-side guestbook persistence require a separate backend.
+| File | What it is |
+| --- | --- |
+| `dist/index.html` | The page and its cover |
+| `dist/invitation-data.js` | Names, dates, schedule, photos |
+| `dist/invitation-app.js`, `dist/invitation.css` | The invitation's sections and their styles |
+| `dist/local-runtime.js`, `dist/cover-*.{js,css}` | Our cover design |
+| other `dist/*.js`, `dist/*.css` | One feature each: map and film, album, gift box, calendar, music, fireworks, wishes, confirmations |
+| `dist/vendor/` | React, Leaflet, three.js |
+| `api/`, `backend/` | Guest list, confirmations and wishes on Vercel |
 
-`dist/local-runtime.js` adapts maps for localhost. `dist/index.html` is the cover; `dist/opened.html` is the opened invitation.
-
-Downloaded assets include unused files from other templates; these are retained as a download cache. No source-site credentials or backend access are included.
+The invitation sets no cookies and has no analytics or third-party scripts. The only outside address it loads from is `tile.openstreetmap.org` (map pictures). This is enforced by the Content-Security-Policy in `dist/index.html` and, for every page, in `vercel.json`; a new outside address must be added to both.
 
 ## Background music
 
@@ -20,11 +26,11 @@ Background music is `dist/music/mashup-le-duong-mot-doi.mp3` (Mashup Lễ Đư�
 
 Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also run every day in `testRange` (currently 2026-12-04 → 2027-01-21) in `dist/celebration.js`; set `testRange` to `null` before going live.
 
-`.gitignore` excludes unused downloaded photos, other template illustrations, old music and QA screenshots. Keep the new MP3, selected invitation images and runtime files when pushing. Asset paths in `dist/` begin with `/`; see Deploy below for sub-path hosting.
+`.gitignore` excludes the original photos, old music and QA screenshots. Asset paths in `dist/` begin with `/`; see Deploy below for sub-path hosting.
 
 ## Deploy (GitHub Pages)
 
-Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` as a fallback for unknown paths. There are no history overrides or temporary startup routes. Old template HTML is excluded from deployment; the page module is published under an invitation asset path. Repository Settings → Pages → Source must be **GitHub Actions**.
+Pushing to `main` runs `.github/workflows/pages.yml`: tests, then `scripts/build-pages.py` packages the Git-tracked files in `dist/` and prefixes root asset paths with the Pages base path (`/my-wedding/`). It also writes `404.html` as a fallback for unknown paths. Repository Settings → Pages → Source must be **GitHub Actions**.
 
 Local check of the packaged site: `python3 scripts/build-pages.py --base /my-wedding --output /tmp/site`.
 
@@ -32,11 +38,11 @@ Local check of the packaged site: `python3 scripts/build-pages.py --base /my-wed
 
 `dist/mobile.css` adjusts phone typography, 44px touch targets, input font size, safe-area spacing and scrollable gift dialogs with larger QR codes. Floating controls and fireworks are hidden while a modal is open. Fireworks use fewer particles below 600px. Verified browser viewports: 360×800, 390×844, 430×932 and 844×390; physical iOS/Android devices still need a final smoke check for platform-specific audio and downloads.
 
-Welcome now opens through the original client-side envelope state, with a 1.2s CSS hinge animation and a short fade for reduced-motion preferences. Opening does not navigate or recreate the MP3 player. `opened.html?open=1` remains available as a direct link.
+The cover opens with a 1.2s CSS hinge animation and a short fade for reduced-motion preferences. Opening does not navigate or recreate the MP3 player. `/?open=1` opens the invitation directly.
 
 ## Link preview (Facebook / Messenger / Zalo)
 
-`scripts/build-pages.py` emits exactly one server-rendered Open Graph / Twitter block at the start of `<head>`, before scripts. It removes duplicate body preview tags from the original export. `og:url` and canonical use the same clean absolute URL; guest pages keep their individual names and URLs.
+`scripts/build-pages.py` emits exactly one server-rendered Open Graph / Twitter block at the start of `<head>`, before scripts. `og:url` and canonical use the same clean absolute URL; guest pages keep their individual names and URLs.
 
 The build copies the existing 1200×630 JPEG to `og-invitation-v5.jpg` and uses this stable absolute URL, including image type, dimensions and alt text. No Facebook App ID is needed solely for previews. Meta may cache failed scrapes; use Facebook Sharing Debugger → Scrape Again when diagnosing Messenger. A successful HTTP crawler simulation does not prove Messenger has refreshed its cache.
 
@@ -56,13 +62,9 @@ Thêm khách → tải JSON → thay `dist/guests.json` → commit/push và ch�
 
 Khi chưa có bản nháp, công cụ khởi tạo từ JSON đã deploy. Khi đã có bản nháp, công cụ giữ bản nháp; nhập JSON để cập nhật/gộp khách từ file. Trang và JSON đều công khai. Để ghi trực tiếp từ web và dùng chung nhiều máy, cần backend/API có xác thực; MongoDB có thể thay nguồn dữ liệu sau này nhưng không đặt URI/mật khẩu MongoDB trong frontend.
 
-### Đăng nhập quản lý tạm thời
-
-Trang `guest-links.html` dùng tài khoản `admin` / `lananh`. Phiên chỉ lưu trong tab bằng sessionStorage; đăng xuất không xóa bản nháp khách mời. Đây chỉ là lớp chặn giao diện bằng JavaScript, không bảo vệ file JSON công khai. Khi có API, thay `guest-access.js` bằng xác thực phía server và chuyển dữ liệu khách khỏi file công khai.
-
 ## Guest list (MongoDB + Vercel)
 
-The guest list is stored in MongoDB and managed at https://my-wedding-theta-livid.vercel.app/guest-links.html (Vercel app in `api/`, `backend/`, `scripts/build-vercel.py`; settings in `.env.example`). It is not kept in this public repository: `dist/guests.json` was removed, and a local backup lives in the git-ignored `private/` folder. GitHub Pages publishes no guest names: its `404.html` redirects old `/invite/<uuid>/` links to the same path on Vercel, and `guest-links.html` redirects to the Vercel manager (`CLOUD_URL` in `scripts/build-pages.py`).
+The guest list is stored in MongoDB and managed at https://lehongson-wedding.vercel.app/guest-links.html (Vercel app in `api/`, `backend/`, `scripts/build-vercel.py`; settings in `.env.example`). It is not kept in this public repository: `dist/guests.json` was removed, and a local backup lives in the git-ignored `private/` folder. GitHub Pages publishes no guest names: its `404.html` redirects old `/invite/<uuid>/` links to the same path on Vercel, and `guest-links.html` redirects to the Vercel manager (`CLOUD_URL` in `scripts/build-pages.py`).
 
 ## Xác nhận tham dự
 

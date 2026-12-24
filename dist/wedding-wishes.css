@@ -1,7 +1,7 @@
 /* "Gửi lời chúc" section of the invitation. */
-.wishes{--w-wine:#511419;--w-gold:#c6a467;position:relative;z-index:10;width:88%;max-width:420px;margin:0 auto 44px;color:var(--w-wine);font-family:"Times New Roman",ChungDoiIndic,serif;cursor:auto}
+.wishes{--w-wine:#511419;--w-gold:#c6a467;position:relative;z-index:10;width:88%;max-width:420px;margin:0 auto 44px;color:var(--w-wine);font-family:"Times New Roman",serif;cursor:auto}
 .wishes [hidden]{display:none!important}
-.wishes h2{margin:0;font-family:"Times New Roman",ChungDoiIndic,serif!important;text-align:center;text-transform:uppercase;font-size:20px;font-weight:700;letter-spacing:.03em}
+.wishes h2{margin:0;font-family:"Times New Roman",serif!important;text-align:center;text-transform:uppercase;font-size:20px;font-weight:700;letter-spacing:.03em}
 .wishes-lead{margin:8px 0 20px;text-align:center;font-size:15px;line-height:1.5}
 .wishes-card{padding:24px 20px;border:1px solid #c6a46766;border-radius:10px;background:#fffdf8;box-shadow:4px 4px 10px #0000001f}
 .wishes form{display:flex;flex-direction:column;gap:14px;margin:0}

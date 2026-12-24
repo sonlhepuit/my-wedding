@@ -4,24 +4,11 @@ import argparse, html, json, re, shutil, subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:_next/|assets/|images/|music/|fonts/|gift-qr/|vendor/|vi/mau-thiep/|(?:invitation-messages|smartphone-runtime|guest-access|guest-manager|invitation-guests|guest-replies|local-runtime|music-player|cover-open|contact-buttons|gift-tabs|rsvp-message|extra-florals|timeline-icons|celebration|cover-design|mobile|wedding-calendar|wedding-details|template-offline|wedding-wishes|wedding-map|wedding-journey|wedding-scene-models|wedding-scene)\.(?:js|css)|(?:wedding-route|wedding-scene|manifest)\.json|opened\.html|favicon\.ico|(?:apple-touch-icon|icon)(?:-\d+)?-v2\.png)''')
+ASSET = re.compile(r'''(?<![A-Za-z0-9:/])/(?:assets/|images/|music/|fonts/|gift-qr/|vendor/|(?:invitation-app|invitation-data|invitation-messages|invitation|smartphone-runtime|guest-access|guest-manager|invitation-guests|guest-replies|local-runtime|music-player|cover-open|contact-buttons|gift-tabs|rsvp-message|extra-florals|timeline-icons|celebration|cover-design|mobile|wedding-calendar|wedding-details|wedding-wishes|wedding-map|wedding-journey|wedding-scene-models|wedding-scene)\.(?:js|css)|(?:wedding-route|wedding-scene|manifest)\.json|favicon\.ico|(?:apple-touch-icon|icon)(?:-\d+)?-v2\.png)''')
 # Link-preview tags (og:url, og:image, canonical) need absolute URLs; pages hold this placeholder.
 SITE_URL = '__SITE_URL__'
 
-# The two original page chunks are byte-identical exports of one module.
-# Publish the module under one stable invitation path; never publish the old page.
-PAGE_ASSET_ALIASES = {
-    'app/vi/mau-thiep/%5BtemplateId%5D/demo/': 'app/invitation/',
-    'app/vi/mau-thiep/[templateId]/demo/': 'app/invitation/',
-}
-
-def public_asset_path(value):
-    for old, new in PAGE_ASSET_ALIASES.items():
-        value = value.replace(old, new)
-    return value
-
 def rewrite(text, base, site_url):
-    text = public_asset_path(text)
     text = ASSET.sub(lambda m: base + m.group(0), text) if base else text
     return text.replace(SITE_URL, site_url)
 
@@ -97,7 +84,7 @@ def guest_pages(output, site_url, base):
         target.write_text(page)
     return len(ids)
 
-CLOUD_URL = 'https://my-wedding-theta-livid.vercel.app'
+CLOUD_URL = 'https://lehongson-wedding.vercel.app'
 
 def hand_off_to_cloud(output, cloud):
     """The guest list lives in MongoDB behind the Vercel app, so GitHub Pages publishes no names:
@@ -135,12 +122,10 @@ def build(base, output, site_url='', cloud_url=''):
     paths = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z', '--', 'dist'], cwd=ROOT).decode().split('\0')
     count = 0
     for relative in sorted(set(filter(None, paths))):
-        if relative.startswith('dist/vi/mau-thiep/'):
-            continue
         source = ROOT / relative
         if not source.is_file():
             continue
-        dest = output / public_asset_path(source.relative_to(ROOT / 'dist').as_posix())
+        dest = output / source.relative_to(ROOT / 'dist')
         dest.parent.mkdir(parents=True, exist_ok=True)
         if source.suffix in ('.html', '.js', '.css', '.json', '.svg'):
             content = rewrite(source.read_text(), base, site_url)
@@ -151,14 +136,12 @@ def build(base, output, site_url='', cloud_url=''):
     image = output / 'og-cover.jpg'
     if image.exists():
         shutil.copy2(image, output / 'og-invitation-v5.jpg')
-    for filename in ('index.html', 'opened.html'):
-        page = output / filename
-        if page.exists():
-            page.write_text(social_metadata(page.read_text(), (site_url or base) + '/', (site_url or base) + '/og-invitation-v5.jpg'))
+    page = output / 'index.html'
+    page.write_text(social_metadata(page.read_text(), (site_url or base) + '/', (site_url or base) + '/og-invitation-v5.jpg'))
     personalized = guest_pages(output, site_url, base)
     print(f'Generated {personalized} personalized preview pages')
     (output / '.nojekyll').touch()
-    # Unknown invitation links show the cover without navigating to a template route.
+    # Unknown invitation links show the cover.
     shutil.copy2(output / 'index.html', output / '404.html')
     if cloud_url:
         hand_off_to_cloud(output, cloud_url.rstrip('/'))
