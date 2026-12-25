@@ -1,5 +1,5 @@
-// What the bride wears and carries besides her dress: the long train, the lace veil and the bouquet.
-import {clothMaterial,petalMaterial,sheerMaterial} from './wedding-couple.js?v=procession-14';
+// What belongs to the two of them besides their clothes: the bouquet, the wedding rings in their box, the long train and the lace veil.
+import {clothMaterial,petalMaterial,sheerMaterial} from './wedding-couple.js?v=procession-15';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=(a,b,v)=>{const k=clamp((v-a)/(b-a));return k*k*(3-2*k);},bell=(d,w)=>Math.exp(-(d*d)/(w*w));
 const norm=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const random=(seed=1)=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -67,6 +67,84 @@ function makeBouquet({detail=1}={}){const out=mesh(),sheer=mesh(),R=random(31),U
 export function createBouquet(THREE,detail=1){const {solid,sheer}=makeBouquet({detail}),group=new THREE.Group(),build=(m,k,material)=>{const g=new THREE.BufferGeometry();for(const [name,a,n] of [['position',m.position,3],['normal',m.normal,3],['color',m.colour,k]])g.setAttribute(name,new THREE.Float32BufferAttribute(a,n));g.setIndex(m.index);const o=new THREE.Mesh(g,material);group.add(o);return o;};
  build(solid,3,petalMaterial(THREE));build(sheer,4,sheerMaterial(THREE)).renderOrder=4;group.scale.setScalar(.00171);group.rotation.order='YXZ';
  return {group,update(at,heading=0,lean=.28){group.visible=Boolean(at);if(at){group.position.set(...at);group.rotation.set(lean,heading,0);}}};}
+
+// --- Wedding rings and their box --------------------------------------------------------------------
+
+// White velvet (shine -1), gold paper (0), polished metal (.5) and a cut stone (1). Metal and stone mirror a bright room, the stone in many small flashes.
+function jewelMaterial(THREE){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,side:THREE.DoubleSide});m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float shine;varying float vShine;varying vec3 vRest;').replace('#include <project_vertex>','vShine=shine;vRest=position;\n#include <project_vertex>');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying float vShine;varying vec3 vRest;
+float speck(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 a=vec4(0.,1.,57.,58.)+dot(i,vec3(1.,57.,113.)),b=a+113.;vec4 h=fract(sin(a)*43758.5453),g=fract(sin(b)*43758.5453);vec4 z=mix(h,g,f.z);return mix(mix(z.x,z.y,f.x),mix(z.z,z.w,f.x),f.y);}`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {float near=1.-smoothstep(.3,1.4,length(fwidth(vRest)));if(vShine<.25&&near>0.){vec3 q=vRest*(vShine<-.5?vec3(1.7):vec3(.8,2.6,.8));float e=.5,h=speck(q);vec3 g=vec3(speck(q+vec3(e,0.,0.))-h,speck(q+vec3(0.,e,0.))-h,speck(q+vec3(0.,0.,e))-h);normal=normalize(normal-(viewMatrix*vec4(g,0.)).xyz*(vShine<-.5?.3:.17)*near);}}`)
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  {
+  #if NUM_HEMI_LIGHTS > 0
+  float sky=hemisphereLights[0].skyColor.r/1.8;
+  #else
+  float sky=1.;
+  #endif
+  float velvet=step(vShine,-.5),metal=smoothstep(.25,.45,vShine),stone=smoothstep(.75,.95,vShine),nv=saturate(dot(geometryNormal,geometryViewDir));vec3 R=normalize((vec4(reflect(-geometryViewDir,geometryNormal),0.)*viewMatrix).xyz);
+  float room=mix(.26,1.16,smoothstep(-.5,.75,R.y))*(1.-.55*exp(-pow((R.y+.06)/.16,2.))),lamp=smoothstep(.86,.97,dot(R,normalize(vec3(-.35,.75,.55))))+.8*smoothstep(.9,.98,dot(R,normalize(vec3(.6,.55,-.58)))),soft=pow(saturate(dot(R,normalize(vec3(-.3,.8,.5)))),5.);
+  vec3 cell=floor(R*5.3+vRest*.35);float flash=pow(fract(sin(dot(cell,vec3(12.9,78.2,37.7)))*43758.5),5.);
+  float grey=dot(reflectedLight.indirectDiffuse,vec3(.3,.45,.25));reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,vec3(.99,.98,1.05)*grey,velvet*.85);
+  reflectedLight.directDiffuse*=mix(.78,.22,metal);reflectedLight.indirectDiffuse*=mix(.9,.3,metal);reflectedLight.directSpecular*=mix(.4,.9,metal)*(1.-velvet);
+  float satin=.16+1.05*soft+.2*smoothstep(.1,.9,R.y);
+  reflectedLight.indirectSpecular=sky*mix(mix(diffuseColor.rgb*vec3(1.08,1.,.92)*satin,diffuseColor.rgb*.5*pow(1.-nv,2.),velvet),diffuseColor.rgb*(room*1.05+lamp*1.5)+vec3(.25)*lamp,metal);
+  reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,sky*(vec3(.30,.33,.38)+vec3(.95,.97,1.)*room*.55+vec3(1.9,1.95,2.)*flash),stone);}`);};return m;}
+const blank=()=>({position:[],normal:[],colour:[],shine:[],index:[]});
+// One band: `inner` is the radius of the finger, the stone sits on top (+y) and the finger runs along z.
+function makeRing({inner=9.2,width=4.2,stone=1.45}={}){const g=blank(),n=96,gold=hexLinear('#e9bb60'),deep=hexLinear('#a9762c'),white=hexLinear('#e8ebf0'),W=width/2,ease=(a,b,v)=>{const k=Math.max(0,Math.min(1,(v-a)/(b-a)));return k*k*(3-2*k);};
+ // across the band: place, height, height where the groove runs, and what shows in the groove (1 white gold, .5 its shaded sides)
+ const prof=[[-W,.1,.1,0],[-W,1.05,1.05,0],[-W+.22,1.42,1.42,0],[-.98,1.62,1.62,0],[-.9,1.64,1.05,.5],[-.6,1.65,.98,.5],[-.5,1.66,1.42,1],[0,1.66,1.52,1],[.5,1.66,1.42,1],[.6,1.65,.98,.5],[.9,1.64,1.05,.5],[.98,1.62,1.62,0],[W-.22,1.42,1.42,0],[W,1.05,1.05,0],[W,.1,.1,0]],m=prof.length;
+ for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,s=Math.sin(a),c=Math.cos(a),turn=a>Math.PI?a-2*Math.PI:a,line=ease(.22,.26,turn)*(1-ease(2.7,2.9,turn)),far=turn<0?ease(.95,1,-turn)*(1-ease(2.7,2.9,-turn)):0;for(const [z,h,low,k] of prof){const r=inner+h+(low-h)*Math.max(line,far*.7),t=k===1?line:0,q=k===.5?Math.max(line,far*.7):0;g.position.push(-s*r,c*r,z);for(let j=0;j<3;j++)g.colour.push((gold[j]*(1-t)+white[j]*t)*(1-q)+deep[j]*q);g.shine.push(.5);}}
+ for(let i=0;i<n;i++)for(let k=0;k<m;k++){const a=i*m+k,b=(i+1)*m+k,c=i*m+(k+1)%m,d=(i+1)*m+(k+1)%m;g.index.push(a,c,b,b,c,d);}g.normal=computeNormals(g.position,g.index);
+ {let w=0;for(let i=0;i<m*n;i++){const k=i*3;w+=(g.position[k]*g.normal[k]+g.position[k+1]*g.normal[k+1])*(prof[i%m][1]>1.2?1:0);}if(w<0){g.normal=g.normal.map(v=>-v);for(let i=0;i<g.index.length;i+=3)[g.index[i+1],g.index[i+2]]=[g.index[i+2],g.index[i+1]];}}
+ // the square setting and the stone, every face flat
+ const y0=inner+1.35,face=(pts,colour,shine)=>{const [a,b,c]=pts,u=b.map((v,i)=>v-a[i]),v=c.map((q,i)=>q-a[i]);let e=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const l=Math.hypot(...e)||1,mid=[0,1,2].map(i=>pts.reduce((q,p)=>q+p[i],0)/pts.length);e=e.map(q=>q/l);if(e[0]*mid[0]+e[1]*(mid[1]-y0+.6)+e[2]*mid[2]<0)e=e.map(q=>-q);const o=g.position.length/3;for(const p of pts){g.position.push(...p);g.normal.push(...e);g.colour.push(...colour);g.shine.push(shine);}for(let i=1;i<pts.length-1;i++)g.index.push(o,o+i,o+i+1);};
+ const sq=(r,y)=>[[-r,y,-r],[r,y,-r],[r,y,r],[-r,y,r]],S=stone,rim=S+.85,loops=[[sq(rim,y0-1.2),sq(rim,y0+.55)],[sq(rim,y0+.55),sq(rim-.25,y0+.85)],[sq(rim-.25,y0+.85),sq(S+.12,y0+.85)],[sq(S+.12,y0+.85),sq(S,y0+.5)]];
+ for(const [A,B] of loops)for(let i=0;i<4;i++){const j=(i+1)%4;face([A[i],A[j],B[j],B[i]],gold,.5);}
+ const A=sq(S,y0+.62),T=sq(S*.62,y0+1.12),ice=hexLinear('#f6f9ff');for(let i=0;i<4;i++){const j=(i+1)%4,mid=A[i].map((v,k)=>(v+A[j][k])/2);face([A[i],mid,T[i]],ice,1);face([mid,A[j],T[j]],ice,1);face([mid,T[j],T[i]],ice,1);face([T[i],T[j],[0,y0+1.0,0]],ice,1);}
+ return g;}
+// --- The box ----------------------------------------------------------------------------------------
+const BOX={half:29,base:30,lid:28,hinge:[30,-28.5]};
+// Rounded squares one above the other, joined into a wall: [half width, height, colour].
+function shell(loops,{corner=1.7,cap=null,shine=0}={}){const g=blank(),K=7,ring=(a,r)=>{const o=[];for(let q=0;q<4;q++)for(let i=0;i<=K;i++){const t=(q+i/K)*Math.PI/2,cx=(q===0||q===3?1:-1)*(a-r),cz=(q<2?1:-1)*(a-r);o.push([cx+Math.cos(t)*r,cz+Math.sin(t)*r]);}return o;},n=4*(K+1);
+ for(const [a,y,c,k=1] of loops){const col=hexLinear(c);for(const [x,z] of ring(a,Math.min(corner,a)))g.position.push(x,y,z),g.colour.push(...col.map(v=>v*k)),g.shine.push(shine);}
+ for(let j=0;j<loops.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;g.index.push(a,a+n,b,b,a+n,b+n);}
+ if(cap!=null){const o=(loops.length-1)*n,c=g.position.length/3,[,y,co,k=1]=loops.at(-1);g.position.push(0,y+cap,0);g.colour.push(...hexLinear(co).map(v=>v*k));g.shine.push(shine);for(let i=0;i<n;i++)g.index.push(o+i,c,o+(i+1)%n);}
+ g.normal=computeNormals(g.position,g.index);return g;}
+const GOLD='#c7a05c',EDGE='#dab873',VELVET='#f3f0f7';
+const joined=(...parts)=>{const o=blank();for(const p of parts){const n=o.position.length/3;for(const k of ['position','normal','colour','shine'])for(const v of p[k])o[k].push(v);for(const i of p.index)o.index.push(i+n);}return o;};
+const makeBase=()=>shell([[.01,0,GOLD,.6],[26.6,0,GOLD,.7],[28.4,.5,GOLD],[29,1.8,GOLD],[29,14,GOLD],[29,28.2,GOLD],[28.8,29.4,EDGE],[28.1,30,EDGE],[26.9,30,EDGE,.9]]);
+const makeLid=()=>shell([[.01,58,GOLD],[26.6,58,GOLD],[28.4,57.5,EDGE],[29,56.2,GOLD],[29,44,GOLD],[29,31.8,GOLD],[28.8,30.6,EDGE],[28.1,30.1,EDGE],[26.9,30.1,EDGE,.9]]);
+const makeLidLining=()=>shell([[27.1,30.4,VELVET,.9],[26.6,31.2,VELVET],[25.6,32,VELVET],[25,34,VELVET,.94],[24.8,40,VELVET,.86],[24.4,50,VELVET,.74],[23.4,53,VELVET,.68],[21.5,53.8,VELVET,.72],[12,54,VELVET,.86]],{corner:3,cap:0,shine:-1});
+// A small gold heart in the lid, where jewellers print their name.
+function makeHeart(){const g=blank(),n=40,c=hexLinear('#c79a4a');g.position.push(0,53.5,3);for(let i=0;i<=n;i++){const t=i/n*Math.PI*2;g.position.push(16*Math.sin(t)**3*.3,53.6,3+.3*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)));}for(let i=0;i<n+2;i++)g.normal.push(0,-1,0),g.colour.push(...c),g.shine.push(.5);for(let i=1;i<=n;i++)g.index.push(0,i,i+1);return g;}
+// The cushion with its raised soft edge, a slit across the middle and the shade around the rings.
+function makeCushion(){const g=shell([[27.1,29.6,VELVET,.9],[27,31.6,VELVET],[26.2,33,VELVET],[25,33.2,VELVET],[24,31.6,VELVET,.94],[23.5,28,VELVET,.72],[23,26.2,VELVET,.62]],{corner:3,shine:-1}),o=g.position.length/3,n=40,h=23.4,c=hexLinear(VELVET);
+ for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){const x=(i/n*2-1)*h,z=(j/n*2-1)*h,e=Math.min(h-Math.abs(x),h-Math.abs(z)),slit=Math.exp(-((z/.95)**2))*(Math.abs(x)<22?1:0),near=Math.max(Math.exp(-(((Math.abs(x+11.5)-9.5)/3)**2)-((z-1.5)/4.5)**2),Math.exp(-(((Math.abs(x-10.5)-7)/3)**2)-((z-1.5)/4.5)**2)),lit=1-.36*Math.exp(-e/3.2)-.42*slit-.16*near;g.position.push(x,26.1+1.1*(1-Math.exp(-e/5))-2.2*slit,z);g.colour.push(...c.map(v=>v*lit));g.shine.push(-1);}
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=o+j*(n+1)+i,b=a+1,d=a+n+1;g.index.push(a,d,b,b,d,d+1);}g.normal=computeNormals(g.position,g.index);return g;}
+// All of it for the film. `him` and `her` are the two figures; `place` says how a place on one of them is found in the world.
+export function createVows(THREE,{groom,bride}){const group=new THREE.Group(),jewel=jewelMaterial(THREE),m=new THREE.Matrix4(),size=new THREE.Vector3(),
+ build=g=>{const b=new THREE.BufferGeometry(),set=(name,a,k)=>b.setAttribute(name,new THREE.Float32BufferAttribute(a,k));set('position',g.position,3);set('normal',g.normal,3);set('color',g.colour,3);set('shine',g.shine,1);b.setIndex(g.index);const o=new THREE.Mesh(b,jewel);o.matrixAutoUpdate=false;o.visible=false;o.frustumCulled=false;group.add(o);return o;};
+ const box=build(joined(makeBase(),makeCushion())),lid=build(joined(makeLid(),makeLidLining(),makeHeart())),rings={bride:build(makeRing({inner:6.75,width:3.8,stone:1.3})),groom:build(makeRing({inner:9.45,width:4.4,stone:1.5}))},swing=new THREE.Matrix4();
+ const show=(o,matrix)=>{o.visible=true;o.matrix.copy(matrix);o.matrixWorldNeedsUpdate=true;};
+ const inv=new THREE.Matrix4(),X=new THREE.Vector3(),Y=new THREE.Vector3(),Z=new THREE.Vector3();
+ // A place on one of them, seen from the other, without the difference in size.
+ const seen=(m,from,to)=>{m.premultiply(from.body.matrixWorld).premultiply(inv.copy(to.body.matrixWorld).invert());m.extractBasis(X,Y,Z);const [x,y,z]=[m.elements[12],m.elements[13],m.elements[14]];return m.makeBasis(X.normalize(),Y.normalize(),Z.normalize()).setPosition(x,y,z);};
+ // Whoever receives a ring moves first; the giver's hands then follow the finger and the box.
+ function act(rings,him,her){const {t,plan:K}=rings;if(t>K.end){groom.pose(him);bride.pose(her);return;}groom.group.updateMatrixWorld(true);bride.group.updateMatrixWorld(true);
+  if(t<(K.pass[0]+K.pass[1])/2){bride.pose({...her,ring:rings});groom.pose({...him,ring:{...rings,finger:(side,far,m)=>seen(bride.seat(side,m,far),bride,groom)}});}
+  else{groom.pose({...him,ring:rings});bride.pose({...her,ring:{...rings,finger:(side,far,m)=>seen(groom.seat(side,m,far),groom,bride),slot:seen(groom.box.slots.groom.clone(),groom,bride)}});}}
+ return {group,box,rings,act,update(state){for(const o of [box,lid,...Object.values(rings)])o.visible=false;if(!state)return;const {t,plan:K}=state,home=groom.body.matrixWorld,b=t>K.pocket&&t<K.tucked?groom.box:null;for(const f of [groom,bride])f.group.updateWorldMatrix(true,true);
+  if(b){m.multiplyMatrices(home,b.at);show(box,m);const [y,z]=BOX.hinge;swing.makeRotationX(-b.open).setPosition(0,y,z);swing.multiply(m.clone().makeTranslation(0,-y,-z)).premultiply(m);show(lid,swing);}
+  // Each ring lies in the box, travels in the giver's fingers, then stays on the finger.
+  for(const [kind,wearer,giver,r,side] of [['bride',bride,groom,K.hers,'R'],['groom',groom,bride,K.his,'L']]){let to=null;const k=wearer.data.scale/giver.data.scale;
+   if(t>=r.on){wearer.seat(side,m).premultiply(wearer.body.matrixWorld);to=m;}
+   else if(t>=r.pick&&giver.carry){m.multiplyMatrices(giver.body.matrixWorld,giver.carry).scale(size.set(k,k,k));to=m;}
+   else if(b){const q=wearer.data.scale/groom.data.scale;m.multiplyMatrices(home,b.slots[kind]).scale(size.set(q,q,q));to=m;}
+   if(to)show(rings[kind],to);}}};}
 
 // --- Train and veil ---------------------------------------------------------------------------------
 // The long train (about 2 m on the floor) and the lace veil (about 3 m), laid along the way she has walked.

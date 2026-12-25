@@ -1,10 +1,10 @@
 import * as THREE from './vendor/three/three.bundle.min.js?v=procession-10';
 // The scene brings its own choreography, so a page kept open or cached from an earlier
 // release never pairs an old wedding-journey.js with this file.
-import './wedding-journey.js?v=procession-14';
-import {createVehicle,createVenue,createTree,createBuilding,createCrowd,createCeremony,createConfetti,createFireworks} from './wedding-scene-models.js?v=procession-14';
-import {loadCouple} from './wedding-couple.js?v=procession-14';
-import {createBouquet,createTrain,paintLace} from './wedding-bridal.js?v=procession-14';
+import './wedding-journey.js?v=procession-15';
+import {createVehicle,createVenue,createTree,createBuilding,createCrowd,createCeremony,createConfetti,createFireworks} from './wedding-scene-models.js?v=procession-15';
+import {loadCouple} from './wedding-couple.js?v=procession-15';
+import {createBouquet,createTrain,createVows,paintLace} from './wedding-bridal.js?v=procession-15';
 
 // The film is put together in short steps, so the page keeps scrolling smoothly meanwhile.
 const pause=()=>new Promise(done=>setTimeout(done));
@@ -65,7 +65,8 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  await pause();
  const lace=new THREE.CanvasTexture(paintLace(document.createElement('canvas'),mobile?512:768,mobile?1365:2048));lace.colorSpace=THREE.SRGBColorSpace;lace.anisotropy=8;await pause();
  const gown=createTrain(THREE,{K:couple[1].group.userData.unit*TALL,lace}),crown=new THREE.Vector3();scene.add(gown.group);await pause();
- const bouquet=createBouquet(THREE,mobile?.7:1);scene.add(bouquet.group);
+ const bouquet=createBouquet(THREE,mobile?.7:1);scene.add(bouquet.group);await pause();
+ const vows=createVows(THREE,{groom:couple[0],bride:couple[1]});scene.add(vows.group);
  const fireworks=createFireworks(THREE,procession.fireworks);fireworks.points.position.copy(ceremony.group.position);fireworks.points.rotation.y=ceremony.group.rotation.y;scene.add(fireworks.points);
  const confetti=createConfetti(THREE,procession.bursts);scene.add(confetti.group);
  // Local relatives are already at the tables of both homes in every scene.
@@ -82,14 +83,16 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  function onHisArm(f,b){if(!f.visible||!b.visible)return null;const turn=Math.abs(Math.atan2(Math.sin(f.heading-b.heading),Math.cos(f.heading-b.heading))),[side,,ahead]=seenBy(1,b,[f.x,f.y,f.z]),far=Math.abs(side),k=(1-step01(.3,.8,turn))*step01(560,680,far)*(1-step01(860,980,far))*(1-step01(150,330,Math.abs(ahead)))*(1-step01(.03,.3,b.raise||0));return k<.01?null:{x:Math.sign(side)*(far-345),y:905,z:75,k};}
  // Hands and hair ornament of the couple in world coordinates.
  const gripOf=(p,out)=>p.id==='groom'?couple[0].grip(out):p.id==='bride'?couple[1].grip(out):out.set(p.x+Math.sin(p.heading)*1.12,p.y+2.1,p.z+Math.cos(p.heading)*1.12);
- // One of the couple: on the ground, or in the seat of the wedding car.
- function pose(i,state,elapsed){const f=couple[i],person=f.group,p=state.actors[i],other=state.actors[1-i],kind=i?'bride':'groom',car=vehicles[0].userData,rides=state.vehicles[0].passengers[kind],home=rides?car[kind]:scene,still=reduced.matches;person.visible=Boolean(p.visible||rides);if(!person.visible)return;
+ // One of the couple: on the ground, or in the seat of the wedding car. Returns how the figure has to stand.
+ function place(i,state,elapsed){const f=couple[i],person=f.group,p=state.actors[i],other=state.actors[1-i],kind=i?'bride':'groom',car=vehicles[0].userData,rides=state.vehicles[0].passengers[kind],home=rides?car[kind]:scene,still=reduced.matches;person.visible=Boolean(p.visible||rides);if(!person.visible)return null;
   if(person.parent!==home){home.add(person);person.scale.setScalar(rides?1:TALL);person.position.set(0,-1.07,0);person.rotation.y=0;}
-  if(rides){const look=state.vehicles[0].passengers.bride?state.ride*(.5+.5*Math.sin(elapsed*.0011)):0;f.pose({time:elapsed,still,sit:1,yaw:(i?.55:-.55)*look});return;}
-  person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;const {rings}=state,meet=rings.share>0||p.kiss>0,gap=meet?Math.hypot(p.x-other.x,p.z-other.z)/(TALL*person.userData.unit):0;
-  f.pose({...p,time:elapsed,still,gap,hold:within(i,p,state.bouquet),clasp:state.clasp?.[i],vow:rings.on[kind],solo:p.hold==='glass'?1-step01(.1,.3,p.bow):0,ring:rings.share>0?{role:rings.giver===kind?'give':'receive',in:rings.share,slide:rings.slide,away:rings.away}:null});}
+  if(rides){const look=state.vehicles[0].passengers.bride?state.ride*(.5+.5*Math.sin(elapsed*.0011)):0;return {time:elapsed,still,sit:1,yaw:(i?.55:-.55)*look};}
+  person.position.set(p.x,p.y,p.z);person.rotation.y=p.heading;const gap=p.kiss>0?Math.hypot(p.x-other.x,p.z-other.z)/(TALL*person.userData.unit):0;
+  return {...p,time:elapsed,still,gap,hold:within(i,p,state.bouquet),clasp:state.clasp?.[i],solo:p.hold==='glass'?1-step01(.1,.3,p.bow):0};}
+ // The two of them, with the rings and their box once he has reached for it.
+ function poseCouple(state,elapsed){const [him,her]=[0,1].map(i=>place(i,state,elapsed)),rings=him&&her?state.rings:null;if(rings)vows.act(rings,him,her);else{if(him)couple[0].pose(him);if(her)couple[1].pose(her);}vows.update(rings);}
  // The guests at the groom's tables only move for the toast; at half rate that is plenty.
- function toastHall(elapsed,jumped){const now=(elapsed>295200&&elapsed<302500)||(elapsed>315000&&elapsed<330000);if(!now&&!hall.active)return;hall.skip=!hall.skip;if(now&&hall.active&&hall.skip&&!jumped)return;hall.active=now;hall.states.forEach((p,i)=>{const b=hall.base[i],c=procession.cheerAt(elapsed,(i*83)%450);p.x=b.x+Math.sin(b.heading)*.35*c.stand;p.z=b.z+Math.cos(b.heading)*.35*c.stand;p.heading=b.heading+procession.turnToStage(hall.guests[i].heading,hall.guests[i].x,hall.guests[i].z)*c.stand;p.sit=1-c.stand;p.raise=c.raise;p.drink=c.drink;p.hold=c.hold;});hall.seated.update(hall.states,0,false);}
+ function toastHall(elapsed,jumped){const now=(elapsed>289200&&elapsed<296500)||(elapsed>309000&&elapsed<330000);if(!now&&!hall.active)return;hall.skip=!hall.skip;if(now&&hall.active&&hall.skip&&!jumped)return;hall.active=now;hall.states.forEach((p,i)=>{const b=hall.base[i],c=procession.cheerAt(elapsed,(i*83)%450);p.x=b.x+Math.sin(b.heading)*.35*c.stand;p.z=b.z+Math.cos(b.heading)*.35*c.stand;p.heading=b.heading+procession.turnToStage(hall.guests[i].heading,hall.guests[i].x,hall.guests[i].z)*c.stand;p.sit=1-c.stand;p.raise=c.raise;p.drink=c.drink;p.hold=c.hold;});hall.seated.update(hall.states,0,false);}
  await pause();
  // While her father leads the bride out, the hall dims and one spotlight follows them.
  const spot=new THREE.SpotLight('#ffeccb',0,0,.12,.55,0),beamShape=new THREE.CylinderGeometry(.06,1,1,30,1,true),shade=[];for(let i=0;i<beamShape.attributes.position.count;i++){const v=beamShape.attributes.position.getY(i)>0?1:0;shade.push(v,v*.9,v*.72);}beamShape.setAttribute('color',new THREE.Float32BufferAttribute(shade,3));
@@ -130,7 +133,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
  function overview(){follow=manual=false;const a=procession.sites.groom.at(0,20),b=procession.sites.bride.at(0,20),span=Math.hypot(a[0]-b[0],a[1]-b[1])*.7,distance=span/(Math.tan(camera.fov*Math.PI/360)*Math.min(1.8,camera.aspect));controls.target.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);camera.position.copy(controls.target).add(new THREE.Vector3(.5,.72,.5).multiplyScalar(distance));camera.lookAt(controls.target);controls.update();render(lastFrame);}
  function placeLabel(label,minimum,maximum){const away=camera.position.distanceTo(label.position);label.visible=!follow&&away>minimum&&away<maximum;label.userData.size??=label.scale.clone();label.scale.copy(label.userData.size).multiplyScalar(Math.max(1,away/330));}
  // Match depth precision and haze to the viewing distance, so road layers never flicker.
- function draw(){const near=Math.max(.5,Math.min(60,camera.position.y*.12)),away=camera.position.distanceTo(controls.target);if(Math.abs(near-camera.near)>camera.near*.1){camera.near=near;camera.updateProjectionMatrix();}scene.fog.near=Math.max(900,away*1.5);scene.fog.far=scene.fog.near*3.6;drawFleet();renderer.render(scene,camera);}
+ function draw(){const away=camera.position.distanceTo(controls.target),near=Math.max(Math.min(.5,away*.3),Math.min(60,camera.position.y*.12,away<5?away*.3:60));if(Math.abs(near-camera.near)>camera.near*.1){camera.near=near;camera.updateProjectionMatrix();}scene.fog.near=Math.max(900,away*1.5);scene.fog.far=scene.fog.near*3.6;drawFleet();renderer.render(scene,camera);}
  // Draw as often as the screen allows. If the device falls behind, trade sharpness first,
  // then settle at a steady half rate rather than stuttering.
  const fullRatio=renderer.getPixelRatio(),levels=[[fullRatio,11],[Math.min(fullRatio,1),11],[Math.min(fullRatio,.8),11],[Math.min(fullRatio,.8),26]];
@@ -142,7 +145,7 @@ export async function createWeddingScene(host,{onError,onOrbit}={}){
   if(running){if(step>0)pace(now);if(now-lastDraw<(step>0?levels[level][1]:26))return;}lastEncore=encore;const delta=Math.min(100,now-lastDraw);lastDraw=now;let lead;
   const state=procession.frame(elapsed);host.dataset.stage=state.stage;host.dataset.fleetCount=String(state.fleetCount);
   vehicles.forEach((car,i)=>{const p=state.vehicles[i];car.position.set(p.x,.24,p.z);car.rotation.y=p.heading;car.userData.setPassengers?.(p.passengers);for(const wheel of car.userData.wheels||[])wheel.rotation.x=p.moving?elapsed*.004:0;dummy.position.set(p.x,.22,p.z);dummy.rotation.set(-Math.PI/2,0,-p.heading);dummy.scale.set(i===4||i===5||i===8||i===9?1.2:1,i===4||i===5||i===8||i===9?1.3:1,1);dummy.updateMatrix();vehicleShadows.setMatrixAt(i,dummy.matrix);if(i===0)lead={p,car,f:p};});
-  state.clasp=handInHand(state.actors[0],state.actors[1])||[null,onHisArm(state.actors[2],state.actors[1])];pose(0,state,elapsed);pose(1,state,elapsed);
+  state.clasp=handInHand(state.actors[0],state.actors[1])||[null,onHisArm(state.actors[2],state.actors[1])];poseCouple(state,elapsed);
   toastHall(elapsed,!running);crowd.update(state.actors.slice(2),reduced.matches?0:elapsed);ceremony.update(state.ritual,state.actors,hall.active?hall.states:[],gripOf);if(!reduced.matches)confetti.update(elapsed,camera.position);
   gown.update(state.gown,state.actors[1].visible?couple[1].crown(crown):null,reduced.matches?0:elapsed,state.actors[1].walking?1:0);lightStage(state.spotlight,state.night);bouquet.update(state.bouquet,holder(state));fireworks.update(elapsed+encore,renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360)));controls.maxPolarAngle=Math.PI*(state.camera?.crane&&follow?.56:.46);
   vehicleShadows.instanceMatrix.needsUpdate=true;
