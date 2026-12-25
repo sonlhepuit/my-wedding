@@ -1,5 +1,5 @@
 // What the bride wears and carries besides her dress: the long train, the lace veil and the bouquet.
-import {clothMaterial,petalMaterial,sheerMaterial} from './wedding-couple.js?v=procession-13';
+import {clothMaterial,petalMaterial,sheerMaterial} from './wedding-couple.js?v=procession-14';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,k)=>a+(b-a)*k,ease=(a,b,v)=>{const k=clamp((v-a)/(b-a));return k*k*(3-2*k);},bell=(d,w)=>Math.exp(-(d*d)/(w*w));
 const norm=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],add=(a,b,k=1)=>a.map((v,i)=>v+b[i]*k),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const random=(seed=1)=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
