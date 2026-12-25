@@ -1,5 +1,5 @@
 // Lightweight, reusable models for the illustrated wedding journey.
-// All measurements are metres. Vehicles and venue entrances face local +Z.
+// All measurements are metres. Venue entrances face local +Z. The vehicles are in wedding-car.js and wedding-fleet.js.
 const libraries = new WeakMap();
 
 function library(THREE) {
@@ -45,10 +45,10 @@ function library(THREE) {
     return result;
   });
   const palette = {
-    ivory: material('#f9edd9'), satin: material('#ffffff', { roughness: .5 }), white: material('#fff9ef'), wine: material('#681d31'),
+    ivory: material('#f9edd9'), white: material('#fff9ef'), wine: material('#681d31'),
     rose: material('#a33b50'), gold: material('#bf9857', { metalness: .55, roughness: .4 }),
     chrome: material('#e5ddd0', { metalness: .8, roughness: .24 }),
-    dark: material('#262631'), tyre: material('#292930', { roughness: .95 }),
+    dark: material('#262631'),
     glass: material('#9bb9b8', { metalness: .18, transparent: true, opacity: .6, roughness: .2, depthWrite: false }),
     green: material('#697c50'), deepGreen: material('#435a41'), skin: material('#d6a07d'),
     hair: material('#302629'), paving: material('#d5c7ad'),
@@ -129,95 +129,6 @@ function library(THREE) {
   const result = { geometry, material, box, rounded, sphere, cylinder, cone, roof, palette, mesh, instances, flowers, beam, compact };
   libraries.set(THREE, result);
   return result;
-}
-
-export function createVehicle(THREE, { kind = 'wedding', color } = {}) {
-  if (kind === 'coach') return createCoach(THREE, color);
-  const { mesh, geometry, box, rounded, sphere, cylinder, palette, material, flowers, beam, compact } = library(THREE);
-  const car = new THREE.Group();
-  car.name = kind === 'wedding' ? 'Xe hoa' : kind === 'van' ? 'Xe đưa đón' : 'Xe khách mời';
-  const wedding = kind === 'wedding';
-  const van = kind === 'van';
-  const paint = material(color || (wedding ? '#f7eedc' : van ? '#a18a72' : '#6d777c'), { metalness: .27, roughness: .36 });
-  const leather = wedding ? palette.wine : palette.dark;
-  mesh(car, rounded, palette.dark, [0, .42, 0], [1.85, .34, 4.25]);
-  mesh(car, rounded, paint, [0, .77, 0], [2.07, .59, 4.55]);
-  mesh(car, rounded, paint, [0, 1.03, 1.35], [2.02, .34, 1.65]);
-  mesh(car, rounded, paint, [0, 1.02, -1.78], [2.03, .34, .89]);
-  for (const x of [-1.04, 1.04]) {
-    mesh(car, rounded, paint, [x, 1.02, -.12], [.13, .47, 2.35]);
-    mesh(car, box, palette.chrome, [x * 1.012, 1.2, -.12], [.035, .045, 2.5]);
-    mesh(car, rounded, palette.chrome, [x * 1.018, 1.03, -.73], [.055, .065, .27]);
-    mesh(car, rounded, paint, [x * 1.025, 1.29, .65], [.17, .14, .23]);
-  }
-  // Open cabin lets both characters read clearly from the overview and follow cameras.
-  mesh(car, rounded, leather, [0, 1.04, -.38], [1.74, .18, 1.9]);
-  for (const x of [-.43, .43]) {
-    mesh(car, rounded, leather, [x, 1.2, -.69], [.65, .48, .22], [-.15, 0, 0]);
-    mesh(car, rounded, leather, [x, 1.47, -.7], [.37, .22, .18]);
-  }
-  const windshield = mesh(car, box, palette.glass, [0, 1.48, .63], [1.81, .66, .035], [-.25, 0, 0]);
-  windshield.castShadow = false;
-  for (const x of [-.93, .93]) beam(car, [x, 1.16, .71], [x, 1.8, .55], .035, palette.chrome);
-  beam(car, [-.93, 1.8, .55], [.93, 1.8, .55], .035, palette.chrome);
-  mesh(car, rounded, palette.chrome, [0, .57, 2.29], [1.97, .1, .12]);
-  mesh(car, rounded, palette.chrome, [0, .58, -2.29], [1.95, .1, .12]);
-  mesh(car, rounded, palette.dark, [0, .9, 2.276], [.78, .31, .035]);
-  for (let x = -.32; x < .39; x += .13) mesh(car, box, palette.chrome, [x, .9, 2.3], [.027, .26, .018]);
-  for (const x of [-.77, .77]) {
-    mesh(car, rounded, palette.white, [x, .96, 2.23], [.39, .2, .08]);
-    mesh(car, rounded, palette.rose, [x, .88, -2.26], [.37, .14, .055]);
-  }
-  const wheels = [];
-  for (const x of [-1.025, 1.025]) for (const z of [-1.47, 1.47]) {
-    const wheel = new THREE.Group();
-    wheel.position.set(x, .47, z);
-    mesh(wheel, cylinder, palette.tyre, [0, 0, 0], [.455, .25, .455], [0, 0, Math.PI / 2]);
-    mesh(wheel, cylinder, palette.chrome, [Math.sign(x) * .132, 0, 0], [.305, .025, .305], [0, 0, Math.PI / 2]);
-    mesh(wheel, cylinder, palette.dark, [Math.sign(x) * .15, 0, 0], [.115, .026, .115], [0, 0, Math.PI / 2]);
-    for (let spoke = 0; spoke < 5; spoke++) {
-      const angle = spoke * Math.PI * 2 / 5;
-      mesh(wheel, box, palette.gold, [Math.sign(x) * .16, Math.sin(angle) * .18, Math.cos(angle) * .18], [.025, .055, .27], [angle, 0, 0]);
-    }
-    compact(wheel);
-    car.add(wheel); wheels.push(wheel);
-  }
-  // Vehicles face +Z, so +X is the left-hand seat: the groom sits on the left.
-  // The two seats are empty places; the film moves the figures of the couple into them.
-  const [groom, bride] = [.43, -.43].map(x => { const seat = new THREE.Group(); seat.scale.setScalar(.66); seat.position.set(x, 1.12, -.24); return seat; });
-  if (wedding) mesh(bride, geometry('lap', () => new THREE.SphereGeometry(1, 28, 14)), palette.satin, [0, .02, .36], [.46, .25, .6]); // her skirt, gathered over her lap
-  car.add(groom, bride);
-  groom.visible = wedding;
-  bride.visible = false;
-  if (wedding) {
-    // Satin ribbons lead into a low floral spray on the long ivory bonnet.
-    beam(car, [-.88, 1.205, 2.1], [0, 1.235, 1.28], .025, palette.wine);
-    beam(car, [.88, 1.205, 2.1], [0, 1.235, 1.28], .025, palette.wine);
-    const spray = new THREE.Group(); spray.rotation.x = -Math.PI / 2; spray.position.set(0, 1.26, 1.32);
-    flowers(spray, [[0, 0, 0, .16], [-.2, 0, -.015, .14], [.2, 0, -.015, .14], [-.1, .19, 0, .13], [.12, -.16, 0, .13], [-.34, .08, -.02, .11], [.34, .06, -.02, .11]]);
-    car.add(spray);
-    for (const x of [-1.08, 1.08]) {
-      mesh(car, sphere, palette.white, [x, 1.24, -.65], [.045, .17, .15], [0, 0, .4]);
-      mesh(car, sphere, palette.wine, [x, 1.24, -.65], [.06, .06, .06]);
-    }
-  } else if (van) {
-    mesh(car, rounded, paint, [0, 1.52, -.47], [1.94, 1.03, 2.58]);
-    mesh(car, box, palette.glass, [0, 1.66, .83], [1.72, .57, .035], [-.12, 0, 0]);
-    for (const x of [-.98, .98]) for (const z of [-1.15, -.3]) mesh(car, rounded, palette.glass, [x, 1.66, z], [.025, .48, .65]);
-  } else {
-    mesh(car, rounded, paint, [0, 1.62, -.24], [1.77, .14, 1.82]);
-    mesh(car, box, palette.glass, [0, 1.41, -.99], [1.7, .42, .035], [.35, 0, 0]);
-    for (const x of [-.87, .87]) for (const z of [-.64, .17]) mesh(car, box, palette.glass, [x, 1.42, z], [.025, .36, .69]);
-  }
-  car.userData.wheels = wheels;
-  car.userData.groom = groom;
-  car.userData.bride = bride;
-  car.userData.setPassengers = ({ groom: showGroom = false, bride: showBride = false } = {}) => {
-    groom.visible = Boolean(showGroom);
-    bride.visible = Boolean(showBride);
-  };
-  compact(car);
-  return car;
 }
 
 function titleSign(THREE, title, subtitle, width, height) {
@@ -458,8 +369,8 @@ export function createCrowd(THREE, looks, { fixed = false } = {}) {
   const skirt = new THREE.CylinderGeometry(.6, 1, 1, fixed ? 12 : 22, 4), p2 = skirt.attributes.position; for (let i = 0; i < p2.count; i++) { const k = .5 - p2.getY(i), a = Math.atan2(p2.getX(i), p2.getZ(i)), r = 1 + .05 * k * Math.sin(a * 7) + .1 * Math.sin(k * Math.PI); p2.setX(i, p2.getX(i) * r); p2.setZ(i, p2.getZ(i) * r); } skirt.computeVertexNormals();
   const suits = ['#4d5a66', '#6b7f88', '#5a4f4b', '#7c8b7c', '#38424f', '#8a7a68'], dresses = ['#b0697a', '#c98d6f', '#7f94a8', '#d0a25c', '#9c6f94', '#6f9482'], shades = ['#2b2224', '#231d1f', '#3a2c28', '#2f2628'];
   const people = looks.map((look, i) => {
-    const variant = look.variant ?? i, lady = look.role === 'mother' || (look.role !== 'father' && variant % 2 === 1), elder = look.role === 'mother' || look.role === 'father';
-    const cloth = look.role === 'mother' ? '#8c2f45' : look.role === 'father' ? '#2f3542' : lady ? dresses[(variant >> 1) % 6] : suits[(variant >> 1) % 6];
+    const driver = look.role === 'driver', variant = driver ? 0 : look.variant ?? i, lady = look.role === 'mother' || (look.role !== 'father' && variant % 2 === 1), elder = look.role === 'mother' || look.role === 'father';
+    const cloth = driver ? '#20242d' : look.role === 'mother' ? '#8c2f45' : look.role === 'father' ? '#2f3542' : lady ? dresses[(variant >> 1) % 6] : suits[(variant >> 1) % 6];
     return { woman: lady, cloth, legs: lady ? '#f3e8d8' : elder ? '#2a2f3a' : '#2c2e38', hair: elder ? (lady ? '#3b3230' : '#55504f') : shades[variant % 4], cut: lady ? (elder || variant % 4 === 3 ? tied : long) : short };
   });
   const batch = (geometry, material, size) => { const mesh = new THREE.InstancedMesh(geometry, material, size); mesh.frustumCulled = fixed; if (!fixed) mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(mesh); return mesh; };
@@ -535,30 +446,6 @@ export function createBuilding(THREE, { width = 12, depth = 10, height = 8, colo
   return house;
 }
 
-
-// A mid-sized 29-seat coach, with a tall cabin and seven window bays.
-function createCoach(THREE,color='#c6b69b') {
- const {mesh,rounded,box,cylinder,palette,material,compact}=library(THREE);
- const bus=new THREE.Group(),paint=material(color,{roughness:.45});bus.name='Xe 29 chỗ';
- mesh(bus,rounded,paint,[0,1.85,0],[2.65,2.8,8.7]);
- mesh(bus,rounded,palette.ivory,[0,3.31,0],[2.55,.17,8.4]);
- mesh(bus,box,palette.glass,[0,2.55,4.36],[2.36,1.1,.035]);
- mesh(bus,box,palette.wine,[0,.83,4.37],[2.45,.18,.045]);
- for(const x of [-1.334,1.334]) {
-  mesh(bus,box,palette.wine,[x,1.25,0],[.025,.16,8.3]);
-  for(let i=0;i<7;i++)mesh(bus,rounded,palette.glass,[x,2.56,-3.45+i*1.05],[.025,.91,.87]);
- }
- mesh(bus,rounded,palette.dark,[1.35,1.53,3.25],[.03,2.05,.8]);
- mesh(bus,box,palette.gold,[1.37,1.55,3.25],[.03,.05,.7]);
- for(const x of [-.93,.93])mesh(bus,rounded,palette.white,[x,.93,4.39],[.45,.22,.05]);
- const wheels=[];
- for(const x of [-1.28,1.28])for(const z of [-2.8,2.7]){const wheel=new THREE.Group();wheel.position.set(x,.65,z);mesh(wheel,cylinder,palette.tyre,[0,0,0],[.63,.28,.63],[0,0,Math.PI/2]);mesh(wheel,cylinder,palette.chrome,[Math.sign(x)*.15,0,0],[.4,.025,.4],[0,0,Math.PI/2]);bus.add(wheel);wheels.push(wheel);}
- const label=titleSign(THREE,'29 CHỖ','ĐƯA ĐÓN HAI HỌ',1.55,.48);if(label){label.position.set(0,1.63,4.4);bus.add(label);}
- compact(bus);bus.userData.wheels=wheels;return bus;
-}
-
-// Champagne tower and piggy bank on the groom's stage, with everything that moves during
-// the ceremony: wine filling the glasses, the bottle, the toast glasses and the savings.
 export function createCeremony(THREE, layout) {
   const { mesh, sphere, cylinder, cone, box, geometry, palette, material, flowers, compact } = library(THREE);
   const group = new THREE.Group(), fixed = new THREE.Group(), floor = 1.15, plinth = 1.15;
