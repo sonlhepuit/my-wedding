@@ -14,6 +14,7 @@ Open http://localhost:4173/ for the cover, or http://localhost:4173/?open=1 for 
 | `dist/invitation-data.js` | Names, dates, schedule, photos |
 | `dist/invitation-app.js`, `dist/invitation.css` | The invitation's sections and their styles |
 | `dist/local-runtime.js`, `dist/cover-*.{js,css}` | Our cover design |
+| `dist/show/` | The photo show at `/show/` (see below) |
 | other `dist/*.js`, `dist/*.css` | One feature each: map and film, album, gift box, calendar, music, fireworks, wishes, confirmations |
 | `dist/vendor/` | React, Leaflet, three.js |
 | `api/`, `backend/` | Guest list, confirmations and wishes on Vercel |
@@ -27,6 +28,20 @@ Background music is `dist/music/mashup-le-duong-mot-doi.mp3` (Mashup Lễ Đư�
 Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also run every day in `testRange` (currently 2026-12-04 → 2027-01-21) in `dist/celebration.js`; set `testRange` to `null` before going live.
 
 `.gitignore` excludes the original photos, old music and QA screenshots. Asset paths in `dist/` begin with `/`; see Deploy below for sub-path hosting.
+
+## Photo show (`/show/`)
+
+A two-minute film of the six wedding photos that repeats until stopped, for the big screen on the day and for guests' phones. The button under the album (`dist/show/link.js`) opens it; its way back returns to the guest's own invitation at the album.
+
+On the day: open `/show/` on the computer that feeds the screen, wait for "Bắt đầu trình chiếu" and click it. It goes full screen and starts the song. Space pauses, the arrow keys or a presentation remote change scene, F is full screen, M is the music. `/show/?auto` starts by itself, for playback software; browsers only allow sound there if their autoplay setting permits it. `/show/?at=30` opens one moment, paused, for checking. `/show/?flat` shows the plain version that devices without WebGL2 get.
+
+| File | What it is |
+| --- | --- |
+| `film.js` | The scenes: photo or page of detail prints, camera path for wide and upright screens, how each scene comes in, lettering, captions. Lengths are whole bars of the song (136 BPM), so cuts land on the beat |
+| `shaders.js` | The WebGL programs: raised letters on the white wall, window light with leaf shadows, focus, the sheer curtain |
+| `stage.js` | Draws each moment with them; also the plain canvas version |
+| `show.js` | Clock, music, buttons, keys, touch |
+| `photos/` | Prepared photos. They are generated: the scripts and their notes are in the git-ignored `private/trinh-dien-anh/` |
 
 ## Deploy (GitHub Pages)
 
