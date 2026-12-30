@@ -31,7 +31,7 @@ Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also 
 
 ## Photo show (`/show/`)
 
-A film of the wedding photos in a 3D flower garden: a wall of roses opens, wind lifts the petals away and the couple's photo stands behind it, then the camera walks past the tall prints. The page plays it with the song and repeats until stopped. The button under the album (`dist/show/link.js`) opens it; its way back returns to the guest's own invitation at the album.
+A film of the wedding photos in a 3D flower garden: a wall of roses carries the couple's names; wind lifts the petals away and the couple's photo stands behind them; it breaks into fragments from their joined hands and the camera flies through, down a corridor of rose arches and silk where smaller prints turn on both sides. The other photos come together there out of whirling fragments, turn into one another and fly apart, and at the end all of them circle the last one. No fragment ever cuts or covers a face. The page plays it with the song and repeats until stopped. The button under the album (`dist/show/link.js`) opens it; its way back returns to the guest's own invitation at the album.
 
 Space pauses, the arrow keys or a presentation remote change picture, F is full screen, M is the sound. `/show/?auto` starts by itself, for playback software; without permission to play sound it starts muted.
 

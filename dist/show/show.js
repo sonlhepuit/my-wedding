@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const BAR=60/136*4,root=document.documentElement,$=id=>document.getElementById(id),params=new URLSearchParams(location.search),touch=matchMedia('(hover: none)').matches;
 // Where each picture begins, in bars of the song. The film is made by the scripts in private/man-led.
-const SCENES=[['Tường hoa',0],['Hồng Sơn & Lan Anh',6.2],['Cô dâu',11.6],['Chú rể',14.2],['Bên nhau',15.7],['Ánh nhìn',17],['Nụ hôn',18.6]].map(([name,bar])=>({name,start:bar*BAR}));
+const SCENES=[['Cổng hoa',0],['Hồng Sơn & Lan Anh',6.2],['Hành lang ký ức',9.6],['Cô dâu',12.7],['Chú rể',15.2],['Bên nhau',19.1],['Ánh nhìn',22.1],['Nụ hôn',26.5]].map(([name,bar])=>({name,start:bar*BAR}));
 const film=$('film'),ui={start:$('start'),startText:$('start-text'),bar:$('bar'),play:$('play'),music:$('music'),full:$('full'),scenes:$('scenes'),back:$('back'),exit:$('exit'),live:$('live')};
 let state='loading',tall=null;
 
@@ -16,8 +16,8 @@ let state='loading',tall=null;
 /* ---------- picture ---------- */
 function frame(){
  const aspect=innerWidth/innerHeight,upright=aspect<.85,shape=upright?1/2:16/9;
- // Fill the screen when little is lost at the edges; otherwise show the whole picture.
- root.classList.toggle('is-boxed',Math.max(aspect/shape,shape/aspect)>1.34);
+ // Everything that matters stands in the middle, so the film fills every ordinary screen. Only very long LED strips show it whole.
+ root.classList.toggle('is-boxed',Math.max(aspect/shape,shape/aspect)>2.2);
  if(upright===tall)return;tall=upright;const at=film.currentTime,playing=state==='playing';
  film.poster=film.dataset[upright?'tallPoster':'widePoster'];film.src=film.dataset[upright?'tall':'wide'];
  if(at>0)film.addEventListener('loadedmetadata',()=>{film.currentTime=at;if(playing)film.play().catch(()=>setState('paused'));},{once:true});
@@ -55,7 +55,7 @@ function musicLabel(){const on=!film.muted;ui.music.setAttribute('aria-pressed',
 function toggleMusic(){film.muted=!film.muted;musicLabel();wake();}
 function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else root.requestFullscreen?.().catch(()=>{});}
 let hide=0;function wake(){root.classList.add('is-awake');clearTimeout(hide);hide=setTimeout(()=>{if(state==='playing'&&!ui.bar.matches(':focus-within:has(:focus-visible)'))root.classList.remove('is-awake');},2800);}
-SCENES.forEach((scene,i)=>{const b=document.createElement('button');b.type='button';b.style.flexGrow=(SCENES[i+1]?.start??22*BAR)-scene.start;b.setAttribute('aria-label',scene.name);b.title=scene.name;b.addEventListener('click',()=>jump(i));ui.scenes.append(b);});
+SCENES.forEach((scene,i)=>{const b=document.createElement('button');b.type='button';b.style.flexGrow=(SCENES[i+1]?.start??30*BAR)-scene.start;b.setAttribute('aria-label',scene.name);b.title=scene.name;b.addEventListener('click',()=>jump(i));ui.scenes.append(b);});
 ui.start.addEventListener('click',begin);ui.play.addEventListener('click',toggle);$('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));ui.music.addEventListener('click',toggleMusic);ui.full.addEventListener('click',toggleFull);
 if(!document.fullscreenEnabled)ui.full.hidden=true;
 document.addEventListener('fullscreenchange',()=>{const on=!!document.fullscreenElement;ui.full.setAttribute('aria-pressed',String(on));ui.full.setAttribute('aria-label',on?'Thu nhỏ':'Toàn màn hình');});
