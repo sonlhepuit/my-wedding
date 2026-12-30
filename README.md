@@ -31,17 +31,17 @@ Fireworks run on January 22–23, 2027 (Asia/Ho_Chi_Minh). For review they also 
 
 ## Photo show (`/show/`)
 
-A two-minute film of the six wedding photos that repeats until stopped, for the big screen on the day and for guests' phones. The button under the album (`dist/show/link.js`) opens it; its way back returns to the guest's own invitation at the album.
+A film of the wedding photos in a 3D flower garden: a wall of roses opens, wind lifts the petals away and the couple's photo stands behind it, then the camera walks past the tall prints. The page plays it with the song and repeats until stopped. The button under the album (`dist/show/link.js`) opens it; its way back returns to the guest's own invitation at the album.
 
-On the day: open `/show/` on the computer that feeds the screen, wait for "Bắt đầu trình chiếu" and click it. It goes full screen and starts the song. Space pauses, the arrow keys or a presentation remote change scene, F is full screen, M is the music. `/show/?auto` starts by itself, for playback software; browsers only allow sound there if their autoplay setting permits it. `/show/?at=30` opens one moment, paused, for checking. `/show/?flat` shows the plain version that devices without WebGL2 get.
+Space pauses, the arrow keys or a presentation remote change picture, F is full screen, M is the sound. `/show/?auto` starts by itself, for playback software; without permission to play sound it starts muted.
 
 | File | What it is |
 | --- | --- |
-| `film.js` | The scenes: photo or page of detail prints, camera path for wide and upright screens, how each scene comes in, lettering, captions. Lengths are whole bars of the song (136 BPM), so cuts land on the beat |
-| `shaders.js` | The WebGL programs: raised letters on the white wall, window light with leaf shadows, focus, the sheer curtain |
-| `stage.js` | Draws each moment with them; also the plain canvas version |
-| `show.js` | Clock, music, buttons, keys, touch |
-| `photos/` | Prepared photos. They are generated: the scripts and their notes are in the git-ignored `private/trinh-dien-anh/` |
+| `phim-ngang.mp4`, `bia-ngang.jpg` | The film and its cover for landscape screens, 1080p |
+| `phim-doc.mp4`, `bia-doc.jpg` | The same film framed again for phones held upright |
+| `show.js`, `show.css` | Player: picks the framing, buttons, keys, touch |
+
+The films are generated from the original photos by the git-ignored `private/man-led/` (see its `README.md`), which also writes the 4K file for the LED wall. That file plays from a computer at the venue and is not published. When a film changes, raise its `?v=` number in `index.html`.
 
 ## Deploy (GitHub Pages)
 
