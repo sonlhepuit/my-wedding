@@ -1,12 +1,12 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
 const show=path.join(__dirname,'../dist/show'),read=name=>fs.readFileSync(path.join(show,name),'utf8'),page=read('index.html'),script=read('show.js');
 
-/** Facts from an MP4's own header: frame size, length, whether it has sound, and whether it can start before it is fully loaded. */
+/** Facts from an MP4's own header: frame size, length, how long picture and sound each last, whether it has sound, and whether it can start before it is fully loaded. */
 function mp4(file){
- const b=fs.readFileSync(path.join(show,file)),found={tracks:[],order:[]};
+ const b=fs.readFileSync(path.join(show,file)),found={tracks:[],lengths:[],order:[]};
  const walk=(from,to,top)=>{for(let p=from;p+8<=to;){let size=b.readUInt32BE(p);const kind=b.toString('latin1',p+4,p+8);if(size===1)size=Number(b.readBigUInt64BE(p+8));if(size<8)break;if(top)found.order.push(kind);
   if(['moov','trak','mdia'].includes(kind))walk(p+8,p+size);
-  if(kind==='mvhd'){const v=b[p+8];found.seconds=v?Number(b.readBigUInt64BE(p+32))/b.readUInt32BE(p+28):b.readUInt32BE(p+24)/b.readUInt32BE(p+20);}
+  if(kind==='mvhd'||kind==='mdhd'){const seconds=b[p+8]?Number(b.readBigUInt64BE(p+32))/b.readUInt32BE(p+28):b.readUInt32BE(p+24)/b.readUInt32BE(p+20);if(kind==='mvhd')found.seconds=seconds;else found.lengths.push(seconds);}
   if(kind==='tkhd'){const w=b.readUInt32BE(p+size-8)/65536,h=b.readUInt32BE(p+size-4)/65536;if(w)found.size=[w,h];}
   if(kind==='hdlr')found.tracks.push(b.toString('latin1',p+16,p+20));p+=size;}};
  walk(0,b.length,true);return{...found,bytes:b.length};
@@ -17,7 +17,7 @@ test('both framings of the film are in the repository, with sound, and light eno
  assert.deepEqual(Object.keys(files).sort(),['tall','tall-poster','wide','wide-poster']);
  const wide=mp4(files.wide),tall=mp4(files.tall);
  assert.deepEqual(wide.size,[1920,1080]);assert.ok(tall.size[1]>=tall.size[0]*1.9&&tall.size[0]>=720,String(tall.size));
- for(const [name,f] of [['wide',wide],['tall',tall]]){assert.ok(f.tracks.includes('vide')&&f.tracks.includes('soun'),name);assert.ok(f.order.indexOf('moov')<f.order.indexOf('mdat'),name+' cannot start while loading');}
+ for(const [name,f] of [['wide',wide],['tall',tall]]){assert.ok(f.tracks.includes('vide')&&f.tracks.includes('soun'),name);assert.ok(f.order.indexOf('moov')<f.order.indexOf('mdat'),name+' cannot start while loading');assert.ok(f.lengths.every(s=>Math.abs(s-f.seconds)<.2),`${name}: picture and sound end apart ${f.lengths}`);}
  assert.ok(Math.abs(wide.seconds-tall.seconds)<.2);assert.ok(wide.bytes<40e6,`wide ${wide.bytes}`);assert.ok(tall.bytes<25e6,`tall ${tall.bytes}`);
  for(const poster of [files['wide-poster'],files['tall-poster'],'preview.jpg'])assert.ok(fs.statSync(path.join(show,poster)).size<6e5,poster);
 });
