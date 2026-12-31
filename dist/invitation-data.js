@@ -2,14 +2,14 @@
 // The QR pictures are the couple's own images; they are only shown, never generated.
 window.InvitationData={
  date:'2027-01-23',
- time:'10:30',
+ time:'10:00',
  address:{vi:'Tư gia nhà trai, Xóm 5, Xã Hải Hậu, Tỉnh Nam Định'},
  heroPhoto:'/assets/photo-library/design/cdecf6cfe2eeb3cfd63829abde62f1066f10a364ec27d4c997c0f51012c8803e.webp',
  ceremonies:[
   {id:'ceremony-1',date:'2027-01-22',time:'13:30',header:{vi:"LỄ ĂN HỎI ĐƯỢC CỬ HÀNH TẠI\nTƯ GIA NHÀ GÁI"}},
-  {id:'ceremony-2',date:'2027-01-23',time:'14:15',header:{vi:"LỄ THÀNH HÔN ĐƯỢC CỬ HÀNH TẠI\nTƯ GIA NHÀ TRAI"}}
+  {id:'ceremony-2',date:'2027-01-23',time:'14:00',header:{vi:"LỄ THÀNH HÔN ĐƯỢC CỬ HÀNH TẠI\nTƯ GIA NHÀ TRAI"}}
  ],
- banquetTime:'10:30',
+ banquetTime:'10:00',
  brideFather:'Đỗ Văn Giang',
  brideMother:'Nguyễn Thị Tươi',
  giftMethods:[
@@ -40,15 +40,14 @@ window.InvitationData={
  brideShortName:'Lan Anh',
  groomShortName:'Hồng Sơn',
  timelineEvents:[
-  {id:'t1',time:'10:00',label:{vi:'Đón khách'}},
-  {id:'t2',time:'10:30',label:{vi:'Khai tiệc'}},
-  {id:'t3',time:'13:00',label:{vi:'Nhà trai xuất phát đón dâu'}},
-  {id:'t4',time:'14:00',label:{vi:'Cô dâu xuất giá'}},
-  {id:'t5',time:'14:15',label:{vi:'Lễ thành hôn tại nhà trai'}}
+  {id:'t2',time:'10:00',label:{vi:'Khai tiệc'}},
+  {id:'t4',time:'13:00',label:{vi:'Lễ vu quy tại nhà gái'}},
+  {id:'t3',time:'13:05',label:{vi:'Nhà trai xuất phát đón dâu'}},
+  {id:'t5',time:'14:00',label:{vi:'Lễ thành hôn tại nhà trai'}}
  ],
  dresscodeColors:['#511419','#8C3A3F','#C9A24A','#ECE4D8'],
  giftDisplayMode:'envelope',
- guestReceptionTime:'10:00',
+ guestReceptionTime:'',
  groomBirthOrder:{vi:'Trưởng Nam'},
  brideBirthOrder:{vi:'Trưởng Nữ'},
  showGuestbook:false

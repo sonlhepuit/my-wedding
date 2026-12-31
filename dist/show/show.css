@@ -16,25 +16,25 @@ button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touc
 .title::before{content:"";position:absolute;z-index:-1;left:50%;top:-4%;bottom:0;width:min(480px,86vw);translate:-50% 0;background:radial-gradient(closest-side,#f6f0e8 34%,#f6f0e800)}
 [data-state=title] .title,[data-state=loading] .title,[data-state=failed] .title{opacity:1;visibility:visible;transition-delay:0s}
 .when{margin:0;font-size:max(17px,min(1.5vw,2.8vh))}
-.start{margin-top:2.4vh;min-height:56px;padding:0 32px 0 24px;display:inline-flex;align-items:center;gap:12px;border:0;border-radius:999px;background:var(--wine);color:var(--cream);font-size:max(17px,min(1.3vw,2.4vh));font-weight:600;cursor:pointer;box-shadow:0 10px 26px #51141938;transition:background .25s,transform .25s var(--ease)}
-.start svg{width:20px;height:20px;fill:currentColor}
+.start{margin-top:2vh;min-height:44px;padding:0 22px 0 17px;display:inline-flex;align-items:center;gap:9px;border:0;border-radius:999px;background:var(--wine);color:var(--cream);font-size:max(15px,min(1.05vw,2vh));font-weight:500;cursor:pointer;box-shadow:0 6px 18px #5114192b;transition:background .25s,transform .25s var(--ease)}
+.start svg{width:16px;height:16px;fill:currentColor}
 .start:hover{background:#6d1c24;transform:translateY(-1px)}
 .start:active{transform:translateY(1px)}
 [data-state=loading] .start{cursor:progress}
-.back{margin-top:8px;min-height:44px;display:inline-flex;align-items:center;font-size:15px;text-decoration:underline;text-decoration-color:#51141966;text-underline-offset:5px}
+.back{margin-top:8px;min-height:44px;display:inline-flex;align-items:center;font-size:14px;text-decoration:underline;text-decoration-color:#51141966;text-underline-offset:5px}
 .back:hover{color:var(--wine);text-decoration-color:currentColor}
 
 /* Controls */
-.bar{position:fixed;z-index:5;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 10px));width:min(720px,calc(100vw - 28px));translate:-50% 0;display:flex;align-items:center;gap:2px;padding:5px 8px;border-radius:999px;background:#fdf7f0ee;color:var(--wine);box-shadow:0 10px 30px #4b2f2b3d;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .45s var(--ease),visibility 0s .35s}
+.bar{position:fixed;z-index:5;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 10px));width:min(480px,calc(100vw - 28px));translate:-50% 0;display:flex;align-items:center;gap:0;height:40px;padding:0 6px;border:1px solid #ffffff8c;border-radius:999px;background:#fdf7f0c7;-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);color:var(--wine);box-shadow:0 4px 18px #4b2f2b24;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .35s,transform .45s var(--ease),visibility 0s .35s}
 .is-awake[data-state=playing] .bar,[data-state=paused] .bar{opacity:1;visibility:visible;transform:none;transition-delay:0s}
-.bar button,.bar a{width:46px;height:46px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:background .2s}
+.bar button,.bar a{position:relative;width:32px;height:32px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;transition:background .2s}
 .bar button:hover,.bar a:hover{background:#51141914}
-.bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;grid-area:1/1}
+.bar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;grid-area:1/1}
 .bar .solid{fill:currentColor;stroke:none}
 #play .when-paused,#play.is-paused .when-playing{display:none}#play.is-paused .when-paused{display:block}
 #music[aria-pressed=true] .slash{display:none}
-.scenes{flex:1;min-width:0;display:flex;gap:4px;margin:0 8px}
-.bar .scenes button{width:auto;height:46px;flex:1 1 0;border-radius:0;position:relative}
+.scenes{flex:1;min-width:0;display:flex;gap:3px;margin:0 8px}
+.bar .scenes button{width:auto;height:38px;flex:1 1 0;border-radius:0;position:relative}
 .bar .scenes button:hover{background:none}
 .scenes button::before,.scenes button::after{content:"";position:absolute;left:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;width:100%;background:#51141933}
 .scenes button::after{background:var(--wine);transform:scaleX(0);transform-origin:left}
@@ -43,6 +43,8 @@ button,a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touc
 :focus-visible{outline:2px solid var(--wine);outline-offset:3px}
 .start:focus-visible{outline-offset:4px}
 .no-script{position:fixed;inset:auto 0 0;padding:20px;text-align:center;background:var(--ivory)}
-@media(max-aspect-ratio:1/1){.title{height:40%}.bar{padding:4px 6px}.bar button,.bar a{width:44px;height:44px}.scenes{gap:3px;margin:0 4px}.bar .scenes button{height:44px}}
-@media(max-height:480px) and (min-aspect-ratio:1/1){.title{height:44%;padding-bottom:6px}.when{font-size:15px}.start{margin-top:6px;min-height:44px;padding:0 24px 0 18px}.back{margin-top:0}}
+@media(max-aspect-ratio:1/1){.title{height:40%}}
+/* Fingers: swiping changes the picture, so the arrows go; every button is easier to hit than it looks. */
+@media(hover:none){#prev,#next{display:none}.bar{height:42px;-webkit-backdrop-filter:none;backdrop-filter:none;background:#fdf7f0eb}.bar button,.bar a{width:38px;height:42px}.bar .scenes button{height:42px}.bar>button::after,.bar>a::after{content:"";position:absolute;inset:-4px 0}}
+@media(max-height:480px) and (min-aspect-ratio:1/1){.title{height:44%;padding-bottom:6px}.when{font-size:15px}.start{margin-top:6px;min-height:40px;padding:0 20px 0 15px}.back{margin-top:0}}
 @media(prefers-reduced-motion:reduce){.title,.bar,.start{transition-duration:.01s}}

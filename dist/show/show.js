@@ -54,7 +54,7 @@ const toggle=()=>{if(state==='playing'){film.pause();setState('paused');}else if
 function musicLabel(){const on=!film.muted;ui.music.setAttribute('aria-pressed',String(on));ui.music.setAttribute('aria-label',on?'Tắt nhạc':'Bật nhạc');ui.music.title=on?'Tắt nhạc (M)':'Bật nhạc (M)';}
 function toggleMusic(){film.muted=!film.muted;musicLabel();wake();}
 function toggleFull(){if(document.fullscreenElement)document.exitFullscreen();else root.requestFullscreen?.().catch(()=>{});}
-let hide=0;function wake(){root.classList.add('is-awake');clearTimeout(hide);hide=setTimeout(()=>{if(state==='playing'&&!ui.bar.matches(':focus-within:has(:focus-visible)'))root.classList.remove('is-awake');},2800);}
+let hide=0;function wake(){root.classList.add('is-awake');clearTimeout(hide);hide=setTimeout(()=>{if(state!=='playing'||ui.bar.matches(':has(:focus-visible)'))return;if(!touch&&ui.bar.matches(':hover'))return wake();root.classList.remove('is-awake');},2600);}
 SCENES.forEach((scene,i)=>{const b=document.createElement('button');b.type='button';b.style.flexGrow=(SCENES[i+1]?.start??30*BAR)-scene.start;b.setAttribute('aria-label',scene.name);b.title=scene.name;b.addEventListener('click',()=>jump(i));ui.scenes.append(b);});
 ui.start.addEventListener('click',begin);ui.play.addEventListener('click',toggle);$('prev').addEventListener('click',()=>step(-1));$('next').addEventListener('click',()=>step(1));ui.music.addEventListener('click',toggleMusic);ui.full.addEventListener('click',toggleFull);
 if(!document.fullscreenEnabled)ui.full.hidden=true;
